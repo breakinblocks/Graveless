@@ -1,12 +1,14 @@
 package com.breakinblocks.graveless.client.render;
 
 import com.breakinblocks.graveless.client.GhostClientManager;
+import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.config.GravelessConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
@@ -47,7 +49,11 @@ public class GhostRenderManager {
         if (minecraft.level == null || minecraft.player == null) {
             return;
         }
-        ensureModels(minecraft);
+        GraveAppearance appearance = GravelessConfig.CLIENT.graveAppearance.get();
+        boolean spirit = appearance == GraveAppearance.SPIRIT;
+        if (spirit) {
+            ensureModels(minecraft);
+        }
 
         float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 look = minecraft.player.getViewVector(partialTick);
@@ -60,19 +66,28 @@ public class GhostRenderManager {
 
         for (GhostClientManager.ClientGhost ghost : GhostClientManager.all()) {
             BlockPos pos = ghost.pos();
-            Vec3 base = new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            Vec3 base = new Vec3(pos.getX() + 0.5, appearance.baseY(minecraft.level, pos), pos.getZ() + 0.5);
             float phase = (ghost.recordId().hashCode() & 0xFF) * 0.13F;
             float ghostTime = time + phase;
             float bob = 0.18F + Mth.sin(ghostTime * 0.05F) * 0.07F;
-            Vec3 heart = base.add(0.0, HEART_HEIGHT + bob, 0.0);
+            Vec3 heart = base.add(0.0, spirit ? HEART_HEIGHT + bob : appearance.targetHeight, 0.0);
             double dist = heart.distanceTo(camPos);
             float farFade = farFade(dist);
             GhostVisibility visibility = visibility(camPos, look, heart, dist, farFade);
 
             renderBeamAt(poseStack, bufferSource, camPos, base, ghostTime, dist, farFade);
+            if (!spirit) {
+                poseStack.pushPose();
+                poseStack.translate(pos.getX() - camPos.x, base.y - camPos.y, pos.getZ() - camPos.z);
+                GraveMarkerRenderer.render(
+                        appearance, poseStack, bufferSource, LevelRenderer.getLightColor(minecraft.level, pos));
+                poseStack.popPose();
+            }
             if (visibility.body() >= 0.01F || visibility.outline() >= 0.01F) {
-                boolean occluded = isOccluded(minecraft, camPos, heart);
-                renderGhostModel(poseStack, bufferSource, camPos, base, ghost, ghostTime, bob, visibility, occluded);
+                if (spirit) {
+                    boolean occluded = isOccluded(minecraft, camPos, heart);
+                    renderGhostModel(poseStack, bufferSource, camPos, base, ghost, bob, visibility, occluded);
+                }
                 renderStrands(poseStack, bufferSource, camPos, heart, playerChest, ghostTime, visibility.body());
             }
         }
@@ -122,7 +137,6 @@ public class GhostRenderManager {
             Vec3 camPos,
             Vec3 base,
             GhostClientManager.ClientGhost ghost,
-            float time,
             float bob,
             GhostVisibility visibility,
             boolean occluded) {
@@ -131,8 +145,6 @@ public class GhostRenderManager {
         ResourceLocation texture = skin.texture();
 
         float bodyRot = (float) -Math.toDegrees(Math.atan2(camPos.x - base.x, camPos.z - base.z));
-
-        model.setupGhostAnim(time);
 
         poseStack.pushPose();
         poseStack.translate(base.x - camPos.x, base.y - camPos.y + bob, base.z - camPos.z);
