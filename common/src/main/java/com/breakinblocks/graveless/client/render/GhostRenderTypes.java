@@ -2,44 +2,70 @@ package com.breakinblocks.graveless.client.render;
 
 import com.breakinblocks.graveless.Graveless;
 import com.breakinblocks.graveless.config.GravelessConfig;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.oit.OitStage;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 public final class GhostRenderTypes {
-    public static final RenderPipeline GHOST_PIPELINE = RenderPipeline.builder(
-                    RenderPipelines.MATRICES_FOG_SNIPPET)
-            .withLocation(Graveless.id("pipeline/ghost"))
-            .withVertexShader(Graveless.id("core/ghost"))
-            .withFragmentShader(Graveless.id("core/ghost"))
-            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+    private static final RenderPipeline.Snippet MATRICES_FOG = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .buildSnippet();
+
+    private static RenderPipeline ghostPipeline(@Nullable OitStage stage) {
+        return RenderPipelines.dynamicPipeline(stage, "graveless:ghost", oit -> {
+            RenderPipeline.Builder builder = RenderPipeline.builder(MATRICES_FOG)
+                    .withVertexShader(Graveless.id("core/ghost"))
+                    .withFragmentShader(Graveless.id("core/ghost"))
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                    .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                    .withCull(false);
+            if (oit == null) {
+                return builder.withLocation(Graveless.id("pipeline/ghost"))
+                        .withDepthStencilState(DepthStencilState.DEFAULT)
+                        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                        .build();
+            }
+            return builder.withLocation(Graveless.id("pipeline/ghost_" + oit.name().toLowerCase(Locale.ROOT)))
+                    .withSnippet(switch (oit) {
+                        case DEPTH_BOUNDS -> RenderPipelines.OIT_DEPTH_BOUNDS_SNIPPET;
+                        case TRANSMITTANCE -> RenderPipelines.OIT_TRANSMITTANCE_SNIPPET;
+                        case ACCUMULATE -> RenderPipelines.OIT_ACCUMULATE_SNIPPET;
+                    }).build();
+        });
+    }
+
+    private static final RenderPipeline GHOST_PREVIEW_PIPELINE = RenderPipeline.builder(MATRICES_FOG)
+            .withLocation(Graveless.id("pipeline/ghost_preview"))
+            .withVertexShader("core/entity")
+            .withFragmentShader("core/entity")
             .withVertexBinding(0, DefaultVertexFormat.ENTITY)
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
-            .withDepthStencilState(DepthStencilState.DEFAULT)
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withCull(false)
-            .build();
-
-    public static final RenderPipeline GHOST_PREVIEW_PIPELINE = RenderPipeline.builder(
-                    RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
-            .withLocation(Graveless.id("pipeline/ghost_preview"))
+            .withShaderDefine("EMISSIVE")
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withShaderDefine("PER_FACE_LIGHTING")
+            .withBindGroupLayout(BindGroupLayouts.LIGHTING)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
@@ -47,13 +73,13 @@ public final class GhostRenderTypes {
             .build();
 
     private static final Function<Identifier, RenderType> GHOST_PREVIEW = Util.memoize(texture ->
-            RenderType.create("graveless_ghost_preview", RenderSetup.builder(GHOST_PREVIEW_PIPELINE)
+            RenderType.create("graveless_ghost_preview", RenderSetup.nonOitBuilder(GHOST_PREVIEW_PIPELINE)
                     .withTexture("Sampler0", texture)
                     .useOverlay()
                     .sortOnUpload()
                     .createRenderSetup()));
 
-    public static final RenderPipeline THREAD_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+    public static final RenderPipeline THREAD_PIPELINE = RenderPipeline.builder(MATRICES_FOG)
             .withLocation(Graveless.id("pipeline/astral_thread"))
             .withVertexShader("core/rendertype_lightning")
             .withFragmentShader("core/rendertype_lightning")
@@ -64,13 +90,14 @@ public final class GhostRenderTypes {
             .build();
 
     private static final Function<Identifier, RenderType> GHOST = Util.memoize(texture ->
-            RenderType.create("graveless_ghost", RenderSetup.builder(GHOST_PIPELINE)
+            RenderType.create("graveless_ghost", RenderSetup.builder(GhostRenderTypes::ghostPipeline)
                     .withTexture("Sampler0", texture)
                     .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
                     .createRenderSetup()));
 
     private static final RenderType THREAD = RenderType.create("graveless_astral_thread",
-            RenderSetup.builder(THREAD_PIPELINE)
+            RenderSetup.builder(stage -> stage == null ? THREAD_PIPELINE : RenderPipelines.additiveVisualEffect(
+                            new RenderPipelines.AdditiveVisualEffectParameters(PrimitiveTopology.QUADS, stage)))
                     .sortOnUpload()
                     .createRenderSetup());
 
@@ -121,6 +148,6 @@ public final class GhostRenderTypes {
     }
 
     public static List<RenderPipeline> pipelines() {
-        return List.of(GHOST_PIPELINE, THREAD_PIPELINE, GHOST_PREVIEW_PIPELINE);
+        return List.of(ghostPipeline(null), THREAD_PIPELINE, GHOST_PREVIEW_PIPELINE);
     }
 }

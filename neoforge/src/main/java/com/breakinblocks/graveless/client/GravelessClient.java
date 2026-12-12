@@ -3,7 +3,8 @@ package com.breakinblocks.graveless.client;
 import com.breakinblocks.graveless.client.gui.GraveDioramaRenderState;
 import com.breakinblocks.graveless.client.gui.GraveDioramaRenderer;
 import com.breakinblocks.graveless.client.render.GhostRenderTypes;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
@@ -18,7 +19,7 @@ public class GravelessClient {
 
     private static void registerPipelines(RegisterRenderPipelinesEvent event) {
         for (RenderPipeline pipeline : GhostRenderTypes.pipelines()) {
-            event.registerPipeline(pipeline);
+            event.registerStaticPipeline(pipeline, RenderPassLayouts.COLOR_DEPTH);
         }
     }
 

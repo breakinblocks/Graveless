@@ -19,12 +19,12 @@ fabricApi {
         createSourceSet = true
         modId = 'graveless-gametest'
         enableGameTests = true
-        enableClientGameTests = false
+        enableClientGameTests = true
     }
 }
 
 tasks.named('check') {
-    setDependsOn(dependsOn.findAll { it != 'runGameTest' })
+    setDependsOn(dependsOn.findAll { it != 'runGameTest' && it != 'runClientGameTest' })
 }
 
 def gameTestRunDir = "build/run/${minecraft_version}/gameTest"
@@ -44,6 +44,9 @@ loom {
     runs {
         gameTest {
             runDir(gameTestRunDir)
+        }
+        clientGameTest {
+            runDir("build/run/${minecraft_version}/clientGameTest")
         }
         client {
             client()

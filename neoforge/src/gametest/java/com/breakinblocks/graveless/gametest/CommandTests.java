@@ -4,6 +4,8 @@ import com.breakinblocks.graveless.Graveless;
 import com.breakinblocks.graveless.config.GravelessConfig;
 import com.breakinblocks.graveless.util.GraveBackups;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
@@ -28,7 +30,9 @@ public final class CommandTests {
     static int run(GameTestHelper helper, String command) {
         MinecraftServer server = helper.getLevel().getServer();
         try {
-            return server.getCommands().getDispatcher().execute(command, server.createCommandSourceStack());
+            CommandSourceStack source = server.createCommandSourceStack();
+            return server.getCommands().parseBox().parse(command, ParseContext.of(source)).unpack()
+                    .executeAll(source, (context, success, result) -> {});
         } catch (CommandSyntaxException e) {
             helper.fail("command '" + command + "' could not be parsed: " + e.getMessage());
             return 0;
@@ -36,8 +40,10 @@ public final class CommandTests {
     }
 
     private static void treeIsRegistered(GameTestHelper helper) {
-        Check.notNull(helper, helper.getLevel().getServer().getCommands().getDispatcher()
-                .getRoot().getChild(Graveless.MOD_ID), "the /graveless command");
+        MinecraftServer server = helper.getLevel().getServer();
+        Check.isTrue(helper, !server.getCommands().parseBox()
+                .parse(Graveless.MOD_ID, ParseContext.of(server.createCommandSourceStack())).isEmpty(),
+                "the /graveless command");
         helper.succeed();
     }
 

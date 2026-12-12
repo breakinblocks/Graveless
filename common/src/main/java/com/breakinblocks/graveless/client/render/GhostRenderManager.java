@@ -86,7 +86,7 @@ public class GhostRenderManager {
     private static float farFade(double dist) {
         double fadeEnd = GravelessConfig.SERVER.visibilityRadius.get();
         double fadeStart = Math.max(fadeEnd - 32.0, 16.0);
-        return Mth.clamp((float) ((fadeEnd - dist) / (fadeEnd - fadeStart)), 0.0F, 1.0F);
+        return Math.clamp((float) ((fadeEnd - dist) / (fadeEnd - fadeStart)), 0.0F, 1.0F);
     }
 
     private static GhostVisibility visibility(Vec3 camPos, Vec3 look, Vec3 heart, double dist, float farFade) {
@@ -96,7 +96,7 @@ public class GhostRenderManager {
         Vec3 toGhost = heart.subtract(camPos).scale(1.0 / dist);
         double dot = look.dot(toGhost);
         float focus = smoothstep((float) dot, 0.60F, 0.94F);
-        float near = Mth.clamp((float) (1.0 - (dist - 2.5) / 4.0), 0.0F, 1.0F);
+        float near = Math.clamp((float) (1.0 - (dist - 2.5) / 4.0), 0.0F, 1.0F);
         float body = Math.max(focus, near * 0.35F);
         float outlineFocus = smoothstep((float) dot, 0.20F, 0.60F);
         float outline = Math.max(outlineFocus, near);
@@ -104,7 +104,7 @@ public class GhostRenderManager {
     }
 
     private static float smoothstep(float x, float edge0, float edge1) {
-        float t = Mth.clamp((x - edge0) / (edge1 - edge0), 0.0F, 1.0F);
+        float t = Math.clamp((x - edge0) / (edge1 - edge0), 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
     }
 
@@ -151,7 +151,7 @@ public class GhostRenderManager {
         if (!GravelessConfig.CLIENT.showBeam.get()) {
             return;
         }
-        float distRamp = Mth.clamp((float) ((dist - 8.0) / 16.0), 0.0F, 1.0F);
+        float distRamp = Math.clamp((float) ((dist - 8.0) / 16.0), 0.0F, 1.0F);
         float pulse = 0.8F + 0.2F * Mth.sin(time * 0.08F);
         float beamAlpha = 0.22F * distRamp * farFade * pulse;
         if (beamAlpha < 0.01F) {
@@ -205,7 +205,7 @@ public class GhostRenderManager {
         if (dist < 1.0 || dist > STRAND_RANGE) {
             return;
         }
-        float proximity = Mth.clamp((float) (1.0 - (dist - 1.5) / (STRAND_RANGE - 1.5)), 0.0F, 1.0F);
+        float proximity = Math.clamp((float) (1.0 - (dist - 1.5) / (STRAND_RANGE - 1.5)), 0.0F, 1.0F);
         float intensity = alpha * proximity;
         if (intensity < 0.02F) {
             return;

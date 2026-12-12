@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -116,7 +117,8 @@ public class GhostEffects {
         }
         minecraft.gui.chatListener().handleSystemMessage(
                 Component.translatable("graveless.hud.sneak_hint").withStyle(ChatFormatting.DARK_AQUA), false);
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.AMETHYST_BLOCK_CHIME), 0.8F, 0.25F));
     }
 
     private static Component directionPhrase(Vec3 from, Vec3 to) {

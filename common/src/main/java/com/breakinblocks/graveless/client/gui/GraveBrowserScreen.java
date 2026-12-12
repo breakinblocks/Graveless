@@ -17,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
@@ -282,7 +281,9 @@ public class GraveBrowserScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         Layout l = layout();
         graphics.fill(0, 0, width, height, 0xB8020404);
 
@@ -300,7 +301,7 @@ public class GraveBrowserScreen extends Screen {
         drawButtons(graphics, l, mouseX, mouseY);
         drawOverlay(graphics, l, mouseX, mouseY);
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+        super.extractRenderState(graphics);
     }
 
     private void drawCorners(GuiGraphicsExtractor graphics, Layout l) {
@@ -455,7 +456,7 @@ public class GraveBrowserScreen extends Screen {
         int viewRows = metrics[0];
         int totalRows = metrics[1];
         int maxScroll = metrics[2];
-        gridScroll = Mth.clamp(gridScroll, 0, maxScroll);
+        gridScroll = Math.clamp(gridScroll, 0, maxScroll);
 
         graphics.nextStratum();
         for (int row = 0; row < viewRows; row++) {
@@ -646,13 +647,13 @@ public class GraveBrowserScreen extends Screen {
             default -> {
             }
         }
-        int w = Mth.clamp(contentW + 20, 120, l.panelW() - 16);
+        int w = Math.min(Math.max(contentW + 20, 120), l.panelW() - 16);
         int footer = overlay == OVERLAY_ACCESS ? BUTTON_H + 6 : 0;
         int h = visible * rowH + 18 + footer;
         int x = l.left() + (l.panelW() - w) / 2 + overlayDragX;
         int y = l.top() + Math.max(24, (l.panelH() - h) / 2) + overlayDragY;
-        x = Mth.clamp(x, l.left() + 2, l.left() + l.panelW() - w - 2);
-        y = Mth.clamp(y, l.top() + 2, Math.max(l.top() + 2, l.top() + l.panelH() - h - 2));
+        x = Math.clamp(x, l.left() + 2, l.left() + l.panelW() - w - 2);
+        y = Math.clamp(y, l.top() + 2, Math.max(l.top() + 2, l.top() + l.panelH() - h - 2));
         return new OverlayBox(x, y, w, h, rowH, visible);
     }
 
@@ -723,7 +724,7 @@ public class GraveBrowserScreen extends Screen {
                                     int mouseX, int mouseY, List<GravelessNetworking.PlayerEntry> entries,
                                     Component hoverHint) {
         int maxScroll = Math.max(0, entries.size() - box.visible());
-        overlayScroll = Mth.clamp(overlayScroll, 0, maxScroll);
+        overlayScroll = Math.clamp(overlayScroll, 0, maxScroll);
         for (int i = 0; i < box.visible(); i++) {
             int index = overlayScroll + i;
             if (index >= entries.size()) {
@@ -753,7 +754,7 @@ public class GraveBrowserScreen extends Screen {
             return;
         }
         int maxScroll = Math.max(0, backups.size() - box.visible());
-        overlayScroll = Mth.clamp(overlayScroll, 0, maxScroll);
+        overlayScroll = Math.clamp(overlayScroll, 0, maxScroll);
         for (int i = 0; i < box.visible(); i++) {
             int index = overlayScroll + i;
             if (index >= backups.size()) {
@@ -842,7 +843,7 @@ public class GraveBrowserScreen extends Screen {
             return;
         }
         double ratio = (mouseY - l.gridY()) / trackH;
-        gridScroll = Mth.clamp((int) Math.round(ratio * metrics[1]) - metrics[0] / 2, 0, metrics[2]);
+        gridScroll = Math.clamp((int) Math.round(ratio * metrics[1]) - metrics[0] / 2, 0, metrics[2]);
     }
 
     private void drawButton(GuiGraphicsExtractor graphics, int x, int y, int w, int h,
@@ -1129,7 +1130,7 @@ public class GraveBrowserScreen extends Screen {
     }
 
     private void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     @Override
@@ -1167,7 +1168,7 @@ public class GraveBrowserScreen extends Screen {
         }
         if (hovered((int) mouseX, (int) mouseY, l.terrainX(), l.terrainY(), TERRAIN_PX + 4, TERRAIN_PX + 4)) {
             float factor = scrollY > 0 ? 1.15F : 1.0F / 1.15F;
-            dioramaZoom = Mth.clamp(dioramaZoom * factor, 0.5F, 3.5F);
+            dioramaZoom = Math.clamp(dioramaZoom * factor, 0.5F, 3.5F);
             return true;
         }
         if (hovered((int) mouseX, (int) mouseY, l.listX(), l.listY(), l.listW(), l.listH())) {
@@ -1180,7 +1181,7 @@ public class GraveBrowserScreen extends Screen {
                 l.gridBottom() - l.top() - 24);
         boolean overPanel = hovered((int) mouseX, (int) mouseY, l.left(), l.top(), l.panelW(), l.panelH());
         if (metrics[2] > 0 && (overMid || overPanel)) {
-            gridScroll = Mth.clamp(gridScroll - (int) Math.signum(scrollY), 0, metrics[2]);
+            gridScroll = Math.clamp(gridScroll - (int) Math.signum(scrollY), 0, metrics[2]);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -1189,7 +1190,7 @@ public class GraveBrowserScreen extends Screen {
     private void clampScroll() {
         Layout l = layout();
         int maxScroll = Math.max(0, graves.size() * ROW_HEIGHT + 4 - l.listH());
-        listScroll = Mth.clamp(listScroll, 0, maxScroll);
+        listScroll = Math.clamp(listScroll, 0, maxScroll);
     }
 
     private void revealSelection() {

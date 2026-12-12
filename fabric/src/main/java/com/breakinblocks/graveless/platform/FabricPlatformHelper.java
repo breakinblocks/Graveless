@@ -2,11 +2,11 @@ package com.breakinblocks.graveless.platform;
 
 import com.breakinblocks.graveless.Graveless;
 import com.breakinblocks.graveless.platform.services.IPlatformHelper;
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class FabricPlatformHelper implements IPlatformHelper {
@@ -38,7 +38,10 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
     @Override
     public void registerConfig(ConfigType type, ModConfigSpec spec) {
-        ConfigRegistry.INSTANCE.register(Graveless.MOD_ID,
-                type == ConfigType.CLIENT ? ModConfig.Type.CLIENT : ModConfig.Type.SERVER, spec);
+        if (type == ConfigType.CLIENT) {
+            ConfigRegistry.INSTANCE.register(Graveless.MOD_ID, ModConfig.Type.CLIENT, spec);
+        } else {
+            ConfigRegistry.INSTANCE.register(Graveless.MOD_ID, ModConfig.Type.SYNCED, spec, "graveless-server.toml");
+        }
     }
 }

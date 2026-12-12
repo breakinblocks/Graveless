@@ -5,6 +5,9 @@
     "name": "Graveless Game Tests",
     "environment": "*",
     "entrypoints": {
+        "fabric-client-gametest": [
+            "com.breakinblocks.graveless.gametest.GraveBrowserClientTest"
+        ],
         "fabric-gametest": [
             "com.breakinblocks.graveless.gametest.TrinketsGameTests"
         ]

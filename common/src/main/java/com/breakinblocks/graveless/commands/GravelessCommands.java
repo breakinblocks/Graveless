@@ -11,7 +11,6 @@ import com.breakinblocks.graveless.restore.RestoreEngine;
 import com.breakinblocks.graveless.util.GraveBackups;
 import com.breakinblocks.graveless.util.SpiritCompassManager;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
@@ -19,11 +18,14 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.players.NameAndId;
 
 import java.nio.file.Path;
@@ -35,6 +37,7 @@ import java.util.List;
 import java.util.UUID;
 
 public class GravelessCommands {
+    private static final PermissionCheck ADMIN = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(Graveless.MOD_ID)
@@ -56,38 +59,38 @@ public class GravelessCommands {
                 .then(Commands.literal("list")
                         .executes(context -> list(context, context.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(Commands.hasPermission(ADMIN))
                                 .executes(context -> list(context, EntityArgument.getPlayer(context, "player")))))
                 .then(Commands.literal("restore")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(ADMIN))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(context -> restore(context, 1))
-                                .then(Commands.argument("index", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("index", IntegerArgument.integer(1))
                                         .executes(context -> restore(context,
-                                                IntegerArgumentType.getInteger(context, "index"))))))
+                                                IntegerArgument.getInteger(context, "index"))))))
                 .then(Commands.literal("backups")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(ADMIN))
                         .then(Commands.argument("player", GameProfileArgument.gameProfile())
                                 .executes(GravelessCommands::listBackups)))
                 .then(Commands.literal("restorebackup")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(ADMIN))
                         .then(Commands.argument("player", GameProfileArgument.gameProfile())
-                                .then(Commands.argument("index", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("index", IntegerArgument.integer(1))
                                         .executes(context -> restoreBackup(context,
-                                                IntegerArgumentType.getInteger(context, "index"))))))
+                                                IntegerArgument.getInteger(context, "index"))))))
                 .then(Commands.literal("prune")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(ADMIN))
                         .then(Commands.literal("all")
                                 .executes(context -> pruneAll(context, GraveBackups.retentionLimit()))
-                                .then(Commands.argument("keep", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("keep", IntegerArgument.integer(0))
                                         .executes(context -> pruneAll(context,
-                                                IntegerArgumentType.getInteger(context, "keep")))))
+                                                IntegerArgument.getInteger(context, "keep")))))
                         .then(Commands.literal("player")
                                 .then(Commands.argument("player", GameProfileArgument.gameProfile())
                                         .executes(context -> prunePlayer(context, GraveBackups.retentionLimit()))
-                                        .then(Commands.argument("keep", IntegerArgumentType.integer(0))
+                                        .then(Commands.argument("keep", IntegerArgument.integer(0))
                                                 .executes(context -> prunePlayer(context,
-                                                        IntegerArgumentType.getInteger(context, "keep"))))))));
+                                                        IntegerArgument.getInteger(context, "keep"))))))));
     }
 
     private static int openMenu(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
