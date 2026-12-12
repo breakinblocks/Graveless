@@ -1,5 +1,6 @@
 package com.breakinblocks.graveless.event;
 
+import com.breakinblocks.graveless.net.GravelessNetworking.GraveAppearanceHintPayload;
 import com.breakinblocks.graveless.Graveless;
 import com.breakinblocks.graveless.capture.InventoryHook;
 import com.breakinblocks.graveless.capture.InventoryHooks;
@@ -84,6 +85,7 @@ public class DeathCaptureEvents {
                 xp,
                 entries);
         PENDING.put(player.getUUID(), record);
+        Services.NETWORK.sendToPlayer(player, GraveAppearanceHintPayload.INSTANCE);
     }
 
     public static boolean hasPending(ServerPlayer player) {

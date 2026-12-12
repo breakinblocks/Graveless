@@ -1,5 +1,7 @@
 package com.breakinblocks.graveless;
 
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import com.breakinblocks.graveless.client.GraveAppearanceCommand;
 import com.breakinblocks.graveless.client.ClientGhostHandlers;
 import com.breakinblocks.graveless.client.GhostEffects;
 import com.breakinblocks.graveless.client.gui.GraveDioramaRenderer;
@@ -16,6 +18,7 @@ public class GravelessFabricClient implements ClientModInitializer {
         Graveless.initClient();
         ClientGhostHandlers.bindAll();
         FabricNetworkHelper.registerClientReceivers();
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> GraveAppearanceCommand.register(dispatcher));
 
         PictureInPictureRendererRegistry.register(context -> new GraveDioramaRenderer());
 

@@ -1,5 +1,6 @@
 package com.breakinblocks.graveless.client;
 
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import com.breakinblocks.graveless.Graveless;
 import com.breakinblocks.graveless.client.render.GhostRenderManager;
 import net.neoforged.api.distmarker.Dist;
@@ -14,6 +15,11 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 @EventBusSubscriber(modid = Graveless.MOD_ID, value = Dist.CLIENT)
 public class NeoForgeClientEvents {
+    @SubscribeEvent
+    public static void registerCommands(RegisterClientCommandsEvent event) {
+        GraveAppearanceCommand.register(event.getDispatcher());
+    }
+
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {

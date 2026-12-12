@@ -1,5 +1,6 @@
 package com.breakinblocks.graveless.gametest;
 
+import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.capture.InventoryHook;
 import com.breakinblocks.graveless.capture.InventoryHooks;
 import com.breakinblocks.graveless.capture.VanillaInventoryHook;
@@ -275,6 +276,7 @@ public final class RecoveryTests {
         cleanup.config(GravelessConfig.SERVER.requireLineOfSight, false);
         cleanup.onFinish(GhostClientManager::clear);
         TestPlayer p = TestPlayer.join(h);
+        p.moveTo(h, new BlockPos(0, 12, 0));
         p.player().setYRot(-90);
         p.player().setYHeadRot(-90);
         p.player().setXRot(0);
@@ -288,6 +290,16 @@ public final class RecoveryTests {
                 "ghost targeting does not steal an entity interaction");
         GravelessConfig.SERVER.requireLineOfSight.set(true);
         Check.isNull(h, GhostInteraction.findTarget(p.player(), wall), "enabled line of sight blocks wall targeting");
+        p.player().setXRot(10);
+        for (GraveAppearance appearance : GraveAppearance.values()) {
+            Check.isNull(
+                    h, GhostInteraction.findTarget(p.player(), wall, appearance), appearance + " respects the wall");
+            Check.equal(
+                    h,
+                    ghost,
+                    GhostInteraction.findTarget(p.player(), null, appearance),
+                    appearance + " can be claimed in clear view");
+        }
         h.succeed();
     }
 

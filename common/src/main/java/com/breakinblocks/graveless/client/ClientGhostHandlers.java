@@ -11,6 +11,8 @@ public final class ClientGhostHandlers {
     }
 
     public static void bindAll() {
+        ClientPayloadDispatch.bind(GravelessNetworking.GraveAppearanceHintPayload.TYPE,
+                (payload, context) -> context.enqueueWork(GraveAppearanceCommand::showHintOnce));
         ClientPayloadDispatch.bind(GravelessNetworking.GhostAddPayload.TYPE, ClientGhostHandlers::handleAdd);
         ClientPayloadDispatch.bind(GravelessNetworking.GhostRemovePayload.TYPE, ClientGhostHandlers::handleRemove);
         ClientPayloadDispatch.bind(GravelessNetworking.GraveListPayload.TYPE, ClientGhostHandlers::handleGraveList);
