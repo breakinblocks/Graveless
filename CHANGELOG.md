@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.8 for Minecraft 1.21.1
 
 - The browser and the backups command now show whether a grave is live, claimed, deleted, or removed at the grave limit.
 - Long translated button labels now fit their controls. Added Brazilian Portuguese translations.
