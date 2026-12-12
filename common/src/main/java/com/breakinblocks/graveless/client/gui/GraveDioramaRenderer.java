@@ -1,5 +1,8 @@
 package com.breakinblocks.graveless.client.gui;
 
+import com.breakinblocks.graveless.config.GravelessConfig;
+import com.breakinblocks.graveless.config.GraveAppearance;
+import com.breakinblocks.graveless.client.render.GraveMarkerRenderer;
 import com.breakinblocks.graveless.client.render.GhostRenderTypes;
 import com.breakinblocks.graveless.event.GraveMenuHandlers;
 import com.mojang.blaze3d.platform.Lighting;
@@ -43,6 +46,7 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
     private Identifier lastTexture;
     private float lastScale;
     private float lastYaw;
+    private GraveAppearance lastAppearance;
 
     @Override
     public Class<GraveDioramaRenderState> getRenderStateClass() {
@@ -56,7 +60,7 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
 
     @Override
     protected boolean textureIsReadyToBlit(GraveDioramaRenderState state) {
-        return state.blocks() == lastBlocks && state.scale() == lastScale && state.yaw() == lastYaw
+        return lastAppearance == GravelessConfig.CLIENT.graveAppearance.get() && state.blocks() == lastBlocks && state.scale() == lastScale && state.yaw() == lastYaw
                 && state.skin().body().texturePath().equals(lastTexture);
     }
 
@@ -86,7 +90,17 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
             }, (pose, buffer) -> renderPass(renderer, models, view, pose, buffer, layer));
         }
         // Keep the translucent ghost passes after the terrain, including glass.
-        renderGhost(state, poseStack, collector.order(1));
+        GraveAppearance appearance = GravelessConfig.CLIENT.graveAppearance.get();
+        if (appearance == GraveAppearance.SPIRIT) {
+            renderGhost(state, poseStack, collector.order(1));
+        } else {
+            BlockPos marker = new BlockPos(SIZE / 2, (int) ghostFeet, SIZE / 2);
+            poseStack.pushPose();
+            poseStack.translate(marker.getX() + 0.5, appearance.baseY(view, marker) + 0.5, marker.getZ() + 0.5);
+            GraveMarkerRenderer.submit(appearance, poseStack, collector, FULL_BRIGHT);
+            poseStack.popPose();
+        }
+        lastAppearance = appearance;
         lastBlocks = state.blocks();
         lastTexture = state.skin().body().texturePath();
         lastScale = state.scale();
