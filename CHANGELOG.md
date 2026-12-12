@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The browser and the backups command now show whether a grave is live, claimed, deleted, or removed at the grave limit.
+- Long translated button labels now fit their controls. Added Brazilian Portuguese translations.
+- Trinkets Updated equipment now returns to its original slots on Fabric and NeoForge. Curios items kept on death have their temporary slot markers removed.
+
 ## 1.3.3
 
 - Fixed a death losing every item when the drop event never arrived, such as a disconnect or crash between dying and the grave being written. The pending items are now saved on respawn or logout instead of discarded.

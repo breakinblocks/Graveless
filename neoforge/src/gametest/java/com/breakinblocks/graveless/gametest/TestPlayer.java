@@ -82,6 +82,9 @@ public final class TestPlayer implements GameTestListener {
                 "sync_active", "sync_curios", "sync_data", "sync_modifiers", "sync_render", "sync_stack")) {
             adHoc.add(Identifier.fromNamespaceAndPath("curios", channelName));
         }
+        for (String channelName : List.of("sync_slots", "sync_inventory", "break", "sync_config")) {
+            adHoc.add(Identifier.fromNamespaceAndPath("trinkets", channelName));
+        }
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.connection.markClientLoaded();
 

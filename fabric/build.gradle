@@ -9,6 +9,29 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
     implementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcap_version}"
+    compileOnly("eu.pb4:trinkets:${trinkets_updated_version}") { transitive = false }
+    localRuntime("eu.pb4:trinkets:${trinkets_updated_version}") { transitive = false }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'graveless-gametest'
+        enableGameTests = true
+        enableClientGameTests = false
+    }
+}
+
+tasks.named('check') {
+    setDependsOn(dependsOn.findAll { it != 'runGameTest' })
+}
+
+tasks.named('runGameTest') {
+    doFirst {
+        def eula = file('build/run/gameTest/eula.txt')
+        eula.parentFile.mkdirs()
+        eula.text = 'eula=true'
+    }
 }
 
 loom {
@@ -60,6 +83,7 @@ publishMods {
             clientRequired = true
             serverRequired = true
             requires('fabric-api', 'forge-config-api-port')
+            optional('trinkets-updated')
         }
     }
 
@@ -69,6 +93,7 @@ publishMods {
             accessToken = providers.environmentVariable('MODRINTH_TOKEN')
             minecraftVersions.add(minecraft_version)
             requires('fabric-api', 'forge-config-api-port')
+            optional('trinkets-updated')
         }
     }
 }

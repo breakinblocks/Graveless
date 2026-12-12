@@ -94,6 +94,23 @@ public class DeathCaptureEvents {
         return hasPending(player) ? 0 : amount;
     }
 
+    public static boolean captureHookDrop(ServerPlayer player, ItemStack stack) {
+        DeathRecord record = PENDING.get(player.getUUID());
+        if (record == null || stack.isEmpty() || stack.is(ModItems.SPIRIT_COMPASS.get())) {
+            return false;
+        }
+        for (InventoryHook hook : InventoryHooks.all()) {
+            CapturedEntry entry = hook.dropEntry(player, stack);
+            if (entry != null) {
+                ItemStack copy = stack.copy();
+                copy.remove(ModDataComponents.CURIO_SLOT.get());
+                record.entries().add(entry.withStack(copy));
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean captureDrop(ServerPlayer player, ItemStack stack) {
         DeathRecord record = PENDING.get(player.getUUID());
         if (record == null) {
@@ -101,6 +118,9 @@ public class DeathCaptureEvents {
         }
         if (stack.isEmpty() || stack.is(ModItems.SPIRIT_COMPASS.get())) {
             return false;
+        }
+        if (captureHookDrop(player, stack)) {
+            return true;
         }
         ItemStack copy = stack.copy();
         ModDataComponents.CurioSlot curioTag = copy.remove(ModDataComponents.CURIO_SLOT.get());
@@ -117,7 +137,22 @@ public class DeathCaptureEvents {
     public static void finishDrops(ServerPlayer player) {
         DeathRecord record = PENDING.remove(player.getUUID());
         if (record != null) {
+            releaseHooks(player);
             finalizeRecord(player, record);
+        }
+    }
+
+    private static void releaseHooks(ServerPlayer player) {
+        for (InventoryHook hook : InventoryHooks.all()) {
+            try {
+                hook.finishDrops(player);
+            } catch (Exception e) {
+                Graveless.LOGGER.error(
+                        "Inventory hook {} failed after drops for {}",
+                        hook.id(),
+                        player.getName().getString(),
+                        e);
+            }
         }
     }
 
@@ -130,6 +165,7 @@ public class DeathCaptureEvents {
         if (record == null) {
             return;
         }
+        releaseHooks(player);
         Graveless.LOGGER.warn("Drop capture for {} never completed ({}); saving {} item(s) taken at death",
                 player.getName().getString(), reason, record.itemCount());
         try {
@@ -164,10 +200,7 @@ public class DeathCaptureEvents {
         GraveStore store = GraveStore.get(server);
         GraveProfile profile = store.profile(player.getUUID());
         profile.records().add(record);
-        int max = GravelessConfig.SERVER.maxRecordsPerPlayer.get();
-        while (profile.records().size() > max) {
-            profile.records().removeFirst();
-        }
+        profile.trimRecords(GravelessConfig.SERVER.maxRecordsPerPlayer.get());
         store.setDirty();
         GraveBackups.write(server, player.getUUID(), record);
 
