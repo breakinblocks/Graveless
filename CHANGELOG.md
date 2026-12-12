@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The browser and the backups command now show whether a grave is live, claimed, deleted, or removed at the grave limit.
+- Long translated button labels now fit their controls. Added Brazilian Portuguese translations.
+
 ## 1.3.7 for Minecraft 1.21.1
 
 - Added Trinkets support on Fabric. Trinkets now go into the grave and return to their original slots instead of dropping on the ground. (breakinblocks/Graveless#1)

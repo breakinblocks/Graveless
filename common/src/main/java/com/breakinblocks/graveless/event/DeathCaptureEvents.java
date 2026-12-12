@@ -239,10 +239,7 @@ public class DeathCaptureEvents {
         GraveStore store = GraveStore.get(server);
         GraveProfile profile = store.profile(player.getUUID());
         profile.records().add(record);
-        int max = GravelessConfig.SERVER.maxRecordsPerPlayer.get();
-        while (profile.records().size() > max) {
-            profile.records().removeFirst();
-        }
+        profile.trimRecords(GravelessConfig.SERVER.maxRecordsPerPlayer.get());
         store.setDirty();
         GraveBackups.write(server, player.getUUID(), record);
 

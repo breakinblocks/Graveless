@@ -1,6 +1,7 @@
 package com.breakinblocks.graveless.net;
 
 import com.breakinblocks.graveless.Graveless;
+import com.breakinblocks.graveless.data.BackupState;
 import com.breakinblocks.graveless.event.GhostSyncEvents;
 import com.breakinblocks.graveless.event.GraveMenuHandlers;
 import com.breakinblocks.graveless.platform.Services;
@@ -201,19 +202,32 @@ public class GravelessNetworking {
         }
     }
 
-    public record BackupEntry(String fileName, long epochMillis, long gameTime, int itemCount, GlobalPos pos) {
-        public static final StreamCodec<FriendlyByteBuf, BackupEntry> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8,
-                BackupEntry::fileName,
-                ByteBufCodecs.VAR_LONG,
-                BackupEntry::epochMillis,
-                ByteBufCodecs.VAR_LONG,
-                BackupEntry::gameTime,
-                ByteBufCodecs.VAR_INT,
-                BackupEntry::itemCount,
-                GlobalPos.STREAM_CODEC,
-                BackupEntry::pos,
-                BackupEntry::new);
+    public record BackupEntry(
+            String fileName,
+            long epochMillis,
+            long gameTime,
+            int itemCount,
+            GlobalPos pos,
+            BackupState state,
+            int liveItems) {
+        public static final StreamCodec<FriendlyByteBuf, BackupEntry> STREAM_CODEC = StreamCodec.of(
+                (buf, value) -> {
+                    ByteBufCodecs.STRING_UTF8.encode(buf, value.fileName());
+                    ByteBufCodecs.VAR_LONG.encode(buf, value.epochMillis());
+                    ByteBufCodecs.VAR_LONG.encode(buf, value.gameTime());
+                    ByteBufCodecs.VAR_INT.encode(buf, value.itemCount());
+                    GlobalPos.STREAM_CODEC.encode(buf, value.pos());
+                    BackupState.STREAM_CODEC.encode(buf, value.state());
+                    ByteBufCodecs.VAR_INT.encode(buf, value.liveItems());
+                },
+                buf -> new BackupEntry(
+                        ByteBufCodecs.STRING_UTF8.decode(buf),
+                        ByteBufCodecs.VAR_LONG.decode(buf),
+                        ByteBufCodecs.VAR_LONG.decode(buf),
+                        ByteBufCodecs.VAR_INT.decode(buf),
+                        GlobalPos.STREAM_CODEC.decode(buf),
+                        BackupState.STREAM_CODEC.decode(buf),
+                        ByteBufCodecs.VAR_INT.decode(buf)));
     }
 
     public record BackupListRequestPayload(UUID ownerId) implements CustomPacketPayload {
