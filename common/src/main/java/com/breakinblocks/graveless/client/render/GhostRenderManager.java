@@ -1,5 +1,7 @@
 package com.breakinblocks.graveless.client.render;
 
+import net.minecraft.util.LightCoordsUtil;
+import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.client.GhostClientManager;
 import com.breakinblocks.graveless.config.GravelessConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -48,7 +50,11 @@ public class GhostRenderManager {
         if (minecraft.level == null || minecraft.player == null) {
             return;
         }
-        ensureModels(minecraft);
+        GraveAppearance appearance = GravelessConfig.CLIENT.graveAppearance.get();
+        boolean spirit = appearance == GraveAppearance.SPIRIT;
+        if (spirit) {
+            ensureModels(minecraft);
+        }
 
         float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 look = minecraft.player.getViewVector(partialTick);
@@ -59,18 +65,26 @@ public class GhostRenderManager {
 
         for (GhostClientManager.ClientGhost ghost : GhostClientManager.all()) {
             BlockPos pos = ghost.pos();
-            Vec3 base = new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            Vec3 base = new Vec3(pos.getX() + 0.5, appearance.baseY(minecraft.level, pos), pos.getZ() + 0.5);
             float phase = (ghost.recordId().hashCode() & 0xFF) * 0.13F;
             float ghostTime = time + phase;
             float bob = 0.18F + Mth.sin(ghostTime * 0.05F) * 0.07F;
-            Vec3 heart = base.add(0.0, HEART_HEIGHT + bob, 0.0);
+            Vec3 heart = base.add(0.0, spirit ? HEART_HEIGHT + bob : appearance.targetHeight, 0.0);
             double dist = heart.distanceTo(camPos);
             float farFade = farFade(dist);
             GhostVisibility visibility = visibility(camPos, look, heart, dist, farFade);
 
             submitBeam(poseStack, collector, camPos, base, ghostTime, dist, farFade);
+            if (!spirit) {
+                poseStack.pushPose();
+                poseStack.translate(base.x - camPos.x, base.y - camPos.y + 0.5, base.z - camPos.z);
+                GraveMarkerRenderer.submit(appearance, poseStack, collector, LightCoordsUtil.getLightCoords(minecraft.level, BlockPos.containing(heart)));
+                poseStack.popPose();
+            }
             if (visibility.body() >= 0.01F || visibility.outline() >= 0.01F) {
-                submitGhostModel(poseStack, collector, camPos, base, ghost, ghostTime, bob, visibility);
+                if (spirit) {
+                    submitGhostModel(poseStack, collector, camPos, base, ghost, ghostTime, bob, visibility);
+                }
                 submitStrands(poseStack, collector, camPos, heart, playerChest, ghostTime, visibility.body());
             }
         }

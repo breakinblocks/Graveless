@@ -23,6 +23,10 @@ import java.util.UUID;
 public class GravelessNetworking {
 
     public static void register() {
+        Services.NETWORK.registerToClient(
+                GraveAppearanceHintPayload.TYPE,
+                GraveAppearanceHintPayload.STREAM_CODEC,
+                ClientPayloadDispatch::dispatch);
         Services.NETWORK.registerToClient(GhostAddPayload.TYPE, GhostAddPayload.STREAM_CODEC,
                 ClientPayloadDispatch::dispatch);
         Services.NETWORK.registerToClient(GhostRemovePayload.TYPE, GhostRemovePayload.STREAM_CODEC,
@@ -52,6 +56,18 @@ public class GravelessNetworking {
                 GraveMenuHandlers::handleBackupListRequest);
         Services.NETWORK.registerToServer(BackupRevivePayload.TYPE, BackupRevivePayload.STREAM_CODEC,
                 GraveMenuHandlers::handleBackupRevive);
+    }
+
+    public record GraveAppearanceHintPayload() implements CustomPacketPayload {
+        public static final GraveAppearanceHintPayload INSTANCE = new GraveAppearanceHintPayload();
+        public static final Type<GraveAppearanceHintPayload> TYPE = new Type<>(Graveless.id("grave_appearance_hint"));
+        public static final StreamCodec<FriendlyByteBuf, GraveAppearanceHintPayload> STREAM_CODEC =
+                StreamCodec.unit(INSTANCE);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     public record GhostAddPayload(UUID recordId, UUID ownerId, String ownerName, BlockPos pos, int itemCount)

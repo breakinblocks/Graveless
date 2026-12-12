@@ -1,5 +1,6 @@
 package com.breakinblocks.graveless.client;
 
+import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.config.GravelessConfig;
 import com.breakinblocks.graveless.net.GravelessNetworking;
 import net.minecraft.client.Minecraft;
@@ -44,6 +45,12 @@ public class GhostInteraction {
     }
 
     public static GhostClientManager.ClientGhost findTarget(Player player, HitResult hit) {
+        GraveAppearance appearance =
+                player.level().isClientSide() ? GravelessConfig.CLIENT.graveAppearance.get() : GraveAppearance.SPIRIT;
+        return findTarget(player, hit, appearance);
+    }
+
+    public static GhostClientManager.ClientGhost findTarget(Player player, HitResult hit, GraveAppearance appearance) {
         boolean obstructed = hit != null && (hit.getType() == HitResult.Type.ENTITY
                 || (hit.getType() == HitResult.Type.BLOCK && GravelessConfig.SERVER.requireLineOfSight.get()));
         Vec3 eye = player.getEyePosition();
@@ -54,7 +61,7 @@ public class GhostInteraction {
         double bestScore = Double.MAX_VALUE;
         for (GhostClientManager.ClientGhost ghost : GhostClientManager.all()) {
             BlockPos pos = ghost.pos();
-            Vec3 heart = new Vec3(pos.getX() + 0.5, pos.getY() + 1.3, pos.getZ() + 0.5);
+            Vec3 heart = new Vec3(pos.getX() + 0.5, appearance.baseY(player.level(), pos) + appearance.targetHeight, pos.getZ() + 0.5);
             Vec3 toGhost = heart.subtract(eye);
             double dist = toGhost.length();
             if (dist > range) {
