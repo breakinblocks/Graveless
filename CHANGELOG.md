@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 for Minecraft 1.21.1
+
+- Choose a standing spirit, carved headstone, quill ledger tomb, or limestone cross with `/gravelessappearance <spirit|headstone|ledger|cross>`. Your choice applies immediately to existing graves in the world and in the grave browser.
+- The default spirit now stands with its arms at its sides.
+- Your first death handled by Graveless shows a one-time chat hint for the appearance command. Modpacks can disable it by setting `show_grave_appearance_hint = false` under `[general]` in `config/graveless-client.toml`.
+
 ## 1.3.8 for Minecraft 1.21.1
 
 - The browser and the backups command now show whether a grave is live, claimed, deleted, or removed at the grave limit.
