@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 for Minecraft 26.1.2
+
+- Choose a standing spirit, carved headstone, quill ledger tomb, or limestone cross with `/gravelessappearance <spirit|headstone|ledger|cross>`. Your choice applies immediately to existing graves in the world and in the grave browser.
+- The default spirit now stands with its arms at its sides.
+- Your first death handled by Graveless shows a one-time chat hint for the appearance command. Modpacks can disable it by setting `show_grave_appearance_hint = false` under `[general]` in `config/graveless-client.toml`.
+
 ## 1.4.3
 
 - Added Trinkets Updated support: trinkets go into the grave and return to their original slots instead of dropping on Fabric. (breakinblocks/Graveless#1)

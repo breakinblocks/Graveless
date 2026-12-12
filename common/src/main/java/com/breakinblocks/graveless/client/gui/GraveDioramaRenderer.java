@@ -1,6 +1,9 @@
 package com.breakinblocks.graveless.client.gui;
 
 import com.breakinblocks.graveless.client.render.GhostRenderTypes;
+import com.breakinblocks.graveless.client.render.GraveMarkerRenderer;
+import com.breakinblocks.graveless.config.GraveAppearance;
+import com.breakinblocks.graveless.config.GravelessConfig;
 import com.breakinblocks.graveless.event.GraveMenuHandlers;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -43,6 +46,7 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
     private Identifier lastTexture;
     private float lastScale;
     private float lastYaw;
+    private GraveAppearance lastAppearance;
 
     public GraveDioramaRenderer(MultiBufferSource.BufferSource bufferSource) {
         super(bufferSource);
@@ -60,7 +64,8 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
 
     @Override
     protected boolean textureIsReadyToBlit(GraveDioramaRenderState state) {
-        return state.blocks() == lastBlocks
+        return lastAppearance == GravelessConfig.CLIENT.graveAppearance.get()
+                && state.blocks() == lastBlocks
                 && state.scale() == lastScale
                 && state.yaw() == lastYaw
                 && state.skin().body().texturePath().equals(lastTexture);
@@ -88,7 +93,19 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
         this.bufferSource.endBatch();
         renderPass(renderer, models, view, poseStack, true);
         this.bufferSource.endBatch();
-        renderGhost(state, poseStack);
+        GraveAppearance appearance = GravelessConfig.CLIENT.graveAppearance.get();
+        if (appearance == GraveAppearance.SPIRIT) {
+            renderGhost(state, poseStack);
+        } else {
+            BlockPos marker = new BlockPos(SIZE / 2, (int) ghostFeet, SIZE / 2);
+            poseStack.pushPose();
+            poseStack.translate(marker.getX() + 0.5, appearance.baseY(view, marker) + 0.5, marker.getZ() + 0.5);
+            FeatureRenderDispatcher dispatcher = minecraft.gameRenderer.getFeatureRenderDispatcher();
+            GraveMarkerRenderer.submit(appearance, poseStack, dispatcher.getSubmitNodeStorage(), FULL_BRIGHT);
+            dispatcher.renderAllFeatures();
+            poseStack.popPose();
+        }
+        lastAppearance = appearance;
         lastBlocks = state.blocks();
         lastTexture = state.skin().body().texturePath();
         lastScale = state.scale();

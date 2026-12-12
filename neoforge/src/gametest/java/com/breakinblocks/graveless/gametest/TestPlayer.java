@@ -52,6 +52,7 @@ public final class TestPlayer implements GameTestListener {
     private static final AtomicInteger COUNTER = new AtomicInteger();
 
     private static final List<Identifier> CLIENTBOUND_CHANNELS = List.of(
+            GravelessNetworking.GraveAppearanceHintPayload.TYPE.id(),
             GravelessNetworking.GhostAddPayload.TYPE.id(),
             GravelessNetworking.GhostRemovePayload.TYPE.id(),
             GravelessNetworking.GraveListPayload.TYPE.id(),
