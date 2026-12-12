@@ -2,6 +2,7 @@ package com.breakinblocks.graveless.client;
 
 import com.breakinblocks.graveless.client.render.GhostRenderManager;
 import com.breakinblocks.graveless.client.render.GhostSkins;
+import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.config.GravelessConfig;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,6 +33,9 @@ public class GhostEffects {
             return;
         }
         announceClaimRange(minecraft);
+        if (GravelessConfig.CLIENT.graveAppearance.get() != GraveAppearance.SPIRIT) {
+            return;
+        }
         long gameTime = level.getGameTime();
         RandomSource random = level.getRandom();
         for (GhostClientManager.ClientGhost ghost : GhostClientManager.all()) {
@@ -110,7 +114,11 @@ public class GhostEffects {
             double distSqr = playerPos.distanceToSqr(ghostPos);
             if (distSqr <= rangeSqr && ANNOUNCED.add(ghost.recordId())) {
                 Component message = Component.translatable(
-                        "graveless.hud.in_range", (int) Math.sqrt(distSqr), directionPhrase(playerPos, ghostPos));
+                        GravelessConfig.CLIENT.graveAppearance.get() == GraveAppearance.SPIRIT
+                                ? "graveless.hud.in_range"
+                                : "graveless.hud.grave_in_range",
+                        (int) Math.sqrt(distSqr),
+                        directionPhrase(playerPos, ghostPos));
                 messages.add(message);
                 if (distSqr < nearest) {
                     nearest = distSqr;

@@ -9,6 +9,7 @@ import com.breakinblocks.graveless.data.CapturedEntry;
 import com.breakinblocks.graveless.data.DeathRecord;
 import com.breakinblocks.graveless.data.GraveProfile;
 import com.breakinblocks.graveless.data.GraveStore;
+import com.breakinblocks.graveless.net.GravelessNetworking.GraveAppearanceHintPayload;
 import com.breakinblocks.graveless.platform.Services;
 import com.breakinblocks.graveless.registry.ModDataComponents;
 import com.breakinblocks.graveless.registry.ModItems;
@@ -98,6 +99,7 @@ public class DeathCaptureEvents {
         Inventory inventory = player.getInventory();
         PENDING.put(
                 player.getUUID(), new Pending(player, record, inventory, VanillaInventoryHook.pendingSlots(inventory)));
+        Services.NETWORK.sendToPlayer(player, GraveAppearanceHintPayload.INSTANCE);
     }
 
     public static boolean hasPending(ServerPlayer player) {

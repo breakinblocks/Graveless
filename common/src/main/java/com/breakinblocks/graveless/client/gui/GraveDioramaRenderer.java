@@ -2,6 +2,9 @@ package com.breakinblocks.graveless.client.gui;
 
 import com.breakinblocks.graveless.client.render.GhostModel;
 import com.breakinblocks.graveless.client.render.GhostRenderTypes;
+import com.breakinblocks.graveless.client.render.GraveMarkerRenderer;
+import com.breakinblocks.graveless.config.GraveAppearance;
+import com.breakinblocks.graveless.config.GravelessConfig;
 import com.breakinblocks.graveless.event.GraveMenuHandlers;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -73,7 +76,17 @@ public final class GraveDioramaRenderer {
         bufferSource.endBatch();
         renderPass(minecraft.getBlockRenderer(), view, pose, bufferSource, true);
         bufferSource.endBatch();
-        renderGhost(pose, bufferSource, playerModel, skin, ghostFeet);
+        GraveAppearance appearance = GravelessConfig.CLIENT.graveAppearance.get();
+        if (appearance == GraveAppearance.SPIRIT) {
+            renderGhost(pose, bufferSource, playerModel, skin, ghostFeet);
+        } else {
+            pose.pushPose();
+            BlockPos markerPos = new BlockPos(SIZE / 2, ghostFeet, SIZE / 2);
+            pose.translate(markerPos.getX(), appearance.baseY(view, markerPos), markerPos.getZ());
+            GraveMarkerRenderer.render(appearance, pose, bufferSource, FULL_BRIGHT);
+            bufferSource.endBatch();
+            pose.popPose();
+        }
         Lighting.setupFor3DItems();
 
         pose.popPose();
@@ -87,7 +100,6 @@ public final class GraveDioramaRenderer {
             PlayerSkin skin,
             int ghostFeet) {
         Lighting.setupForEntityInInventory();
-        model.setupGhostAnim(0.0F);
         pose.pushPose();
         pose.translate(SIZE / 2.0F + 0.5F, ghostFeet + 0.05F, SIZE / 2.0F + 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(205.0F));

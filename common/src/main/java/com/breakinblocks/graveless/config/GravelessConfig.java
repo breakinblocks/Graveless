@@ -67,12 +67,19 @@ public class GravelessConfig {
     }
 
     public static class ClientConfig {
+        public final ModConfigSpec.EnumValue<GraveAppearance> graveAppearance;
+        public final ModConfigSpec.BooleanValue showGraveAppearanceHint;
         public final ModConfigSpec.BooleanValue useShaders;
         public final ModConfigSpec.BooleanValue showBeam;
         public final ModConfigSpec.BooleanValue debugLogging;
 
         ClientConfig(ModConfigSpec.Builder builder) {
             builder.push("general");
+            graveAppearance = builder.comment("Appearance of graves in the world and grave browser on this client.")
+                    .defineEnum("grave_appearance", GraveAppearance.SPIRIT);
+            showGraveAppearanceHint = builder.comment(
+                            "Show the grave appearance command at the next death handled by Graveless, then turn this off. Set false to skip the hint.")
+                    .define("show_grave_appearance_hint", true);
             useShaders = builder.comment(
                             "Use the custom ghost shader (fresnel rim glow, shimmer). Disable to fall back to plain translucent rendering if the shader causes issues on your system.")
                     .define("use_shaders", true);
