@@ -27,9 +27,10 @@ tasks.named('check') {
     setDependsOn(dependsOn.findAll { it != 'runGameTest' })
 }
 
+def gameTestRunDir = "build/run/${minecraft_version}/gameTest"
 tasks.named('runGameTest') {
     doFirst {
-        def eula = file('build/run/gameTest/eula.txt')
+        def eula = file("${gameTestRunDir}/eula.txt")
         eula.parentFile.mkdirs()
         eula.text = 'eula=true'
     }
@@ -41,6 +42,9 @@ loom {
         accessWidenerPath.set(aw)
     }
     runs {
+        gameTest {
+            runDir(gameTestRunDir)
+        }
         client {
             client()
             setConfigName('Fabric Client')
@@ -95,6 +99,7 @@ publishMods {
             accessToken = providers.environmentVariable('MODRINTH_TOKEN')
             minecraftVersions.add(minecraft_version)
             requires('fabric-api', 'forge-config-api-port')
+            optional('trinkets-updated')
         }
     }
 }

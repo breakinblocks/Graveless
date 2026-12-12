@@ -94,6 +94,7 @@ publishMods {
             serverRequired = true
             optional { slug = 'curios' }
             optional { slug = 'armor-cosmetic' }
+            optional { slug = 'trinkets-updated' }
         }
     }
 
