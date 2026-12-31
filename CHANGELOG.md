@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0 for Minecraft 26.4
+## 1.5.0 for Minecraft 26.4.1
 
 - Choose a standing spirit, carved headstone, quill ledger tomb, or limestone cross with `/gravelessappearance <spirit|headstone|ledger|cross>`. Your choice applies immediately to existing graves in the world and in the grave browser.
 - The default spirit now stands with its arms at its sides.

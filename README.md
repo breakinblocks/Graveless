@@ -101,7 +101,7 @@ Every death also writes a backup file under `world/graveless/<uuid>/`. Those fil
 
 ## Requirements
 
-Minecraft 26.4 on either NeoForge or Fabric, with Java 25. Works in singleplayer and on servers.
+Minecraft 26.4.1 on either NeoForge or Fabric, with Java 25. Works in singleplayer and on servers.
 
 Curios is supported on NeoForge when present. Trinkets Updated is supported on both loaders when present.
 
