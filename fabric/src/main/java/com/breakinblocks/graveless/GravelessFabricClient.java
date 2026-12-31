@@ -4,6 +4,7 @@ import com.breakinblocks.graveless.client.ClientGhostHandlers;
 import com.breakinblocks.graveless.client.CompassClientProperties;
 import com.breakinblocks.graveless.client.GhostEffects;
 import com.breakinblocks.graveless.client.GraveAppearanceCommand;
+import com.breakinblocks.graveless.client.gui.CompassHud;
 import com.breakinblocks.graveless.client.render.GhostRenderManager;
 import com.breakinblocks.graveless.client.render.GhostShaders;
 import com.breakinblocks.graveless.client.render.GraveMarkerRenderer;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 
@@ -40,6 +42,7 @@ public class GravelessFabricClient implements ClientModInitializer {
             Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
         });
 
+        HudRenderCallback.EVENT.register((graphics, delta) -> CompassHud.render(graphics));
         ClientTickEvents.END_CLIENT_TICK.register(client -> GhostEffects.onClientTick());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> GhostEffects.onDisconnect());
     }

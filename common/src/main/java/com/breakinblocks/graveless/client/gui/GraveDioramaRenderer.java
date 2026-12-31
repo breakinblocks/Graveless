@@ -52,10 +52,8 @@ public final class GraveDioramaRenderer {
             GhostModel playerModel,
             PlayerSkin skin,
             float yaw,
-            int x0,
-            int y0,
-            int x1,
-            int y1,
+            float centerX,
+            float centerY,
             float scale) {
         Minecraft minecraft = Minecraft.getInstance();
         MultiBufferSource.BufferSource bufferSource = minecraft.renderBuffers().bufferSource();
@@ -63,10 +61,9 @@ public final class GraveDioramaRenderer {
         int ghostFeet = groundLayer(blocks);
 
         graphics.flush();
-        graphics.enableScissor(x0, y0, x1, y1);
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        pose.translate((x0 + x1) / 2.0F, (y0 + y1) / 2.0F, 250.0F);
+        pose.translate(centerX, centerY, 500.0F);
         pose.scale(scale, -scale, scale);
         pose.mulPose(new Quaternionf().rotationXYZ((float) Math.toRadians(30.0), (float) Math.toRadians(yaw), 0.0F));
         pose.translate(-(SIZE / 2.0F + 0.5F), -(ghostFeet + 0.9F), -(SIZE / 2.0F + 0.5F));
@@ -90,7 +87,36 @@ public final class GraveDioramaRenderer {
         Lighting.setupFor3DItems();
 
         pose.popPose();
-        graphics.disableScissor();
+    }
+
+    public static void renderAppearance(
+            GuiGraphics graphics,
+            GraveAppearance appearance,
+            GhostModel playerModel,
+            PlayerSkin skin,
+            float yaw,
+            float centerX,
+            float baseY,
+            float scale) {
+        MultiBufferSource.BufferSource bufferSource =
+                Minecraft.getInstance().renderBuffers().bufferSource();
+        graphics.flush();
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(centerX, baseY, 150.0F);
+        pose.scale(scale, -scale, scale);
+        pose.mulPose(new Quaternionf().rotationXYZ((float) Math.toRadians(20.0), (float) Math.toRadians(yaw), 0.0F));
+        Lighting.setupFor3DItems();
+        if (appearance == GraveAppearance.SPIRIT) {
+            pose.translate(-(SIZE / 2.0F + 0.5F), 0.0F, -(SIZE / 2.0F + 0.5F));
+            renderGhost(pose, bufferSource, playerModel, skin, 0);
+        } else {
+            pose.translate(-0.5F, 0.0F, -0.5F);
+            GraveMarkerRenderer.render(appearance, pose, bufferSource, FULL_BRIGHT);
+            bufferSource.endBatch();
+        }
+        Lighting.setupFor3DItems();
+        pose.popPose();
     }
 
     private static void renderGhost(

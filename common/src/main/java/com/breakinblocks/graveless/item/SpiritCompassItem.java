@@ -2,6 +2,7 @@ package com.breakinblocks.graveless.item;
 
 import com.breakinblocks.graveless.event.GraveMenuHandlers;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -29,6 +30,7 @@ public class SpiritCompassItem extends Item {
     public void appendHoverText(
             ItemStack itemStack, TooltipContext context, List<Component> tooltip, TooltipFlag tooltipFlag) {
         super.appendHoverText(itemStack, context, tooltip, tooltipFlag);
-        tooltip.add(Component.translatable("item.graveless.spirit_compass.tooltip"));
+        tooltip.add(
+                Component.translatable("item.graveless.spirit_compass.tooltip").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased for Minecraft 1.21.1
+
+- Redesigned the grave browser.
+- Added in-game settings, including server settings for operators, and an appearance picker.
+- Holding the Spirit Compass shows the distance and direction to your grave.
+- Most Graveless chat messages are now notices. Your death coordinates still appear in chat.
+- Escape closes the open panel before the grave browser.
+
 ## 1.4.0 for Minecraft 1.21.1
 
 - Choose a standing spirit, carved headstone, quill ledger tomb, or limestone cross with `/gravelessappearance <spirit|headstone|ledger|cross>`. Your choice applies immediately to existing graves in the world and in the grave browser.

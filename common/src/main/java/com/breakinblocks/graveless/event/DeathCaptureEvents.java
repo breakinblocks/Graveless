@@ -9,7 +9,9 @@ import com.breakinblocks.graveless.data.CapturedEntry;
 import com.breakinblocks.graveless.data.DeathRecord;
 import com.breakinblocks.graveless.data.GraveProfile;
 import com.breakinblocks.graveless.data.GraveStore;
+import com.breakinblocks.graveless.net.GravelessNetworking;
 import com.breakinblocks.graveless.net.GravelessNetworking.GraveAppearanceHintPayload;
+import com.breakinblocks.graveless.net.NoticeKind;
 import com.breakinblocks.graveless.platform.Services;
 import com.breakinblocks.graveless.registry.ModDataComponents;
 import com.breakinblocks.graveless.registry.ModItems;
@@ -254,6 +256,12 @@ public class DeathCaptureEvents {
                         pos.getZ(),
                         record.pos().dimension().location().toString())
                 .withStyle(ChatFormatting.AQUA));
+        GravelessNetworking.notify(
+                player,
+                NoticeKind.INFO,
+                Component.translatable("graveless.notice.saved"),
+                Component.translatable(
+                        "graveless.notice.saved.body", record.itemCount(), pos.getX(), pos.getY(), pos.getZ()));
         player.level().playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.7F);
     }
 }
