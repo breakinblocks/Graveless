@@ -1,15 +1,21 @@
 package com.breakinblocks.graveless.client.gui;
 
+import com.breakinblocks.graveless.client.gui.ui.Frost;
+import com.breakinblocks.graveless.client.gui.ui.Quads;
 import com.breakinblocks.graveless.client.render.GhostRenderTypes;
 import com.breakinblocks.graveless.client.render.GraveMarkerRenderer;
 import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.config.GravelessConfig;
 import com.breakinblocks.graveless.event.GraveMenuHandlers;
 import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -21,11 +27,14 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.gui.BlitRenderState;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.biome.Biome;
@@ -37,24 +46,22 @@ import net.minecraft.world.level.material.FluidState;
 import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 
-public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaRenderState> {
+public class GraveDioramaRenderer<T extends GraveDioramaRenderState> extends PictureInPictureRenderer<T> {
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final int SIZE = GraveMenuHandlers.TERRAIN_SIZE;
     private static final int HEIGHT = GraveMenuHandlers.TERRAIN_HEIGHT;
 
-    private BlockState[] lastBlocks;
-    private Identifier lastTexture;
-    private float lastScale;
-    private float lastYaw;
-    private GraveAppearance lastAppearance;
+    private final Class<T> type;
+    private Object lastKey;
 
-    public GraveDioramaRenderer(MultiBufferSource.BufferSource bufferSource) {
+    public GraveDioramaRenderer(MultiBufferSource.BufferSource bufferSource, Class<T> type) {
         super(bufferSource);
+        this.type = type;
     }
 
     @Override
-    public Class<GraveDioramaRenderState> getRenderStateClass() {
-        return GraveDioramaRenderState.class;
+    public Class<T> getRenderStateClass() {
+        return type;
     }
 
     @Override
@@ -63,12 +70,65 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
     }
 
     @Override
-    protected boolean textureIsReadyToBlit(GraveDioramaRenderState state) {
-        return lastAppearance == GravelessConfig.CLIENT.graveAppearance.get()
-                && state.blocks() == lastBlocks
-                && state.scale() == lastScale
-                && state.yaw() == lastYaw
-                && state.skin().body().texturePath().equals(lastTexture);
+    protected boolean textureIsReadyToBlit(T state) {
+        return state.key().equals(lastKey);
+    }
+
+    @Override
+    protected void blitTexture(T state, GuiRenderState target) {
+        if (!(state instanceof GraveDioramaRenderState.Framed framed)) {
+            super.blitTexture(state, target);
+            return;
+        }
+        GuiRenderState probe = new GuiRenderState();
+        super.blitTexture(state, probe);
+        probe.forEachElement(
+                element -> {
+                    if (element instanceof BlitRenderState blit) {
+                        frame(framed, blit, target);
+                    }
+                },
+                GuiRenderState.TraverseRange.ALL);
+    }
+
+    private static void frame(GraveDioramaRenderState.Framed state, BlitRenderState blit, GuiRenderState target) {
+        ScreenRectangle window = state.window();
+        boolean blurred = state instanceof GraveDioramaRenderState.Blurred;
+        float shrink = blurred ? GraveDioramaRenderState.Blurred.SHRINK : 1;
+        float width = (state.x1() - state.x0()) * shrink;
+        float height = (state.y1() - state.y0()) * shrink;
+        float left = window.left() + (window.width() - width) / 2;
+        float top = window.top() + (window.height() - height) / 2;
+        TextureSetup texture = blurred
+                ? TextureSetup.singleTexture(
+                        blit.textureSetup().texure0(),
+                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
+                : blit.textureSetup();
+        Quads quads = new Quads(blit.pipeline(), texture, state.pose(), null);
+        Frost.Blur sink = (x1, y1, x2, y2, dx, dy, color) -> {
+            float u1 = (x1 + dx - left) / width;
+            float u2 = (x2 + dx - left) / width;
+            float v1 = Mth.lerp((y1 + dy - top) / height, blit.v0(), blit.v1());
+            float v2 = Mth.lerp((y2 + dy - top) / height, blit.v0(), blit.v1());
+            quads.vertex(x1, y1, u1, v1, color);
+            quads.vertex(x1, y2, u1, v2, color);
+            quads.vertex(x2, y2, u2, v2, color);
+            quads.vertex(x2, y1, u2, v1, color);
+        };
+        if (blurred) {
+            state.frost().behind(2, sink);
+        } else {
+            state.frost()
+                    .around(
+                            window.left() + 1,
+                            window.top() + 1,
+                            window.right() - 1,
+                            window.bottom() - 1,
+                            (x1, y1, x2, y2, coverage) -> sink.quad(x1, y1, x2, y2, 0, 0, -1));
+        }
+        if (!quads.isEmpty()) {
+            target.addGlyphToCurrentLayer(quads);
+        }
     }
 
     @Override
@@ -77,16 +137,23 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
     }
 
     @Override
-    protected void renderToTexture(GraveDioramaRenderState state, PoseStack poseStack) {
+    protected void renderToTexture(T state, PoseStack poseStack) {
+        lastKey = state.key();
+        if (state instanceof GraveDioramaRenderState.Previews looks) {
+            renderPreviews(looks, poseStack);
+            return;
+        }
         Minecraft minecraft = Minecraft.getInstance();
-        DioramaView view = new DioramaView(state.blocks());
+        GraveDioramaRenderState.View scene = state.view();
+        DioramaView view = new DioramaView(scene.blocks());
         ModelBlockRenderer renderer = new ModelBlockRenderer(false, true, minecraft.getBlockColors());
         BlockStateModelSet models = minecraft.getModelManager().getBlockStateModelSet();
 
-        float ghostFeet = groundLayer(state.blocks());
-        poseStack.scale(1.0F, -1.0F, 1.0F);
+        float ghostFeet = groundLayer(scene.blocks());
+        poseStack.translate(scene.shiftX(), scene.shiftY(), 0.0F);
+        poseStack.scale(1.0F, -1.0F, -1.0F);
         poseStack.mulPose(
-                new Quaternionf().rotationXYZ((float) Math.toRadians(30.0), (float) Math.toRadians(state.yaw()), 0.0F));
+                new Quaternionf().rotationXYZ((float) Math.toRadians(30.0), (float) Math.toRadians(scene.yaw()), 0.0F));
         poseStack.translate(-(SIZE / 2.0F + 0.5F), -(ghostFeet + 0.9F), -(SIZE / 2.0F + 0.5F));
 
         renderPass(renderer, models, view, poseStack, false);
@@ -95,7 +162,7 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
         this.bufferSource.endBatch();
         GraveAppearance appearance = GravelessConfig.CLIENT.graveAppearance.get();
         if (appearance == GraveAppearance.SPIRIT) {
-            renderGhost(state, poseStack);
+            renderGhost(scene, poseStack, ghostFeet);
         } else {
             BlockPos marker = new BlockPos(SIZE / 2, (int) ghostFeet, SIZE / 2);
             poseStack.pushPose();
@@ -105,14 +172,33 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
             dispatcher.renderAllFeatures();
             poseStack.popPose();
         }
-        lastAppearance = appearance;
-        lastBlocks = state.blocks();
-        lastTexture = state.skin().body().texturePath();
-        lastScale = state.scale();
-        lastYaw = state.yaw();
     }
 
-    private void renderGhost(GraveDioramaRenderState state, PoseStack poseStack) {
+    private void renderPreviews(GraveDioramaRenderState.Previews state, PoseStack poseStack) {
+        float middleX = (state.x0() + state.x1()) / 2.0F;
+        float middleY = (state.y0() + state.y1()) / 2.0F;
+        for (GraveDioramaRenderState.Preview preview : state.previews()) {
+            poseStack.pushPose();
+            poseStack.translate(preview.x() - middleX, preview.y() - middleY, 0.0F);
+            poseStack.scale(preview.scale(), -preview.scale(), -preview.scale());
+            poseStack.mulPose(new Quaternionf()
+                    .rotationXYZ((float) Math.toRadians(20.0), (float) Math.toRadians(preview.yaw()), 0.0F));
+            if (preview.appearance() == GraveAppearance.SPIRIT) {
+                poseStack.translate(-(SIZE / 2.0F + 0.5F), 0.0F, -(SIZE / 2.0F + 0.5F));
+                renderGhost(state.view(), poseStack, 0);
+            } else {
+                poseStack.translate(0.0F, 0.5F, 0.0F);
+                FeatureRenderDispatcher dispatcher =
+                        Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
+                GraveMarkerRenderer.submit(
+                        preview.appearance(), poseStack, dispatcher.getSubmitNodeStorage(), FULL_BRIGHT);
+                dispatcher.renderAllFeatures();
+            }
+            poseStack.popPose();
+        }
+    }
+
+    private void renderGhost(GraveDioramaRenderState.View state, PoseStack poseStack, float ghostFeet) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
         FeatureRenderDispatcher dispatcher = minecraft.gameRenderer.getFeatureRenderDispatcher();
@@ -122,7 +208,7 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
         avatar.showCape = false;
         avatar.lightCoords = FULL_BRIGHT;
         poseStack.pushPose();
-        poseStack.translate(SIZE / 2.0F + 0.5F, groundLayer(state.blocks()) + 0.05F, SIZE / 2.0F + 0.5F);
+        poseStack.translate(SIZE / 2.0F + 0.5F, ghostFeet + 0.05F, SIZE / 2.0F + 0.5F);
         poseStack.mulPose(Axis.YP.rotationDegrees(205.0F));
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0F, -1.501F, 0.0F);
@@ -130,7 +216,7 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
         dispatcher
                 .getSubmitNodeStorage()
                 .submitModel(
-                        state.playerModel(),
+                        state.model(),
                         avatar,
                         poseStack,
                         RenderTypes.entityTranslucentEmissive(texture),
@@ -143,7 +229,7 @@ public class GraveDioramaRenderer extends PictureInPictureRenderer<GraveDioramaR
         dispatcher
                 .getSubmitNodeStorage()
                 .submitModel(
-                        state.playerModel(),
+                        state.model(),
                         avatar,
                         poseStack,
                         GhostRenderTypes.ghostPreview(texture),

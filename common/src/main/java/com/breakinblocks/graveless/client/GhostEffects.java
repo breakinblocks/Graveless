@@ -1,15 +1,14 @@
 package com.breakinblocks.graveless.client;
 
+import com.breakinblocks.graveless.client.gui.Notices;
 import com.breakinblocks.graveless.client.render.GhostRenderManager;
 import com.breakinblocks.graveless.client.render.GhostSkins;
 import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.config.GravelessConfig;
-import java.util.ArrayList;
+import com.breakinblocks.graveless.net.NoticeKind;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -106,52 +105,54 @@ public class GhostEffects {
         int range = GravelessConfig.SERVER.claimRange.get();
         double rangeSqr = (double) range * range;
         Vec3 playerPos = minecraft.player.position();
-        List<Component> messages = new ArrayList<>();
+        int found = 0;
         double nearest = Double.MAX_VALUE;
         Component nearestMessage = null;
         for (GhostClientManager.ClientGhost ghost : GhostClientManager.all()) {
             Vec3 ghostPos = Vec3.atCenterOf(ghost.pos());
             double distSqr = playerPos.distanceToSqr(ghostPos);
             if (distSqr <= rangeSqr && ANNOUNCED.add(ghost.recordId())) {
-                Component message = Component.translatable(
-                        GravelessConfig.CLIENT.graveAppearance.get() == GraveAppearance.SPIRIT
-                                ? "graveless.hud.in_range"
-                                : "graveless.hud.grave_in_range",
-                        (int) Math.sqrt(distSqr),
-                        directionPhrase(playerPos, ghostPos));
-                messages.add(message);
+                found++;
                 if (distSqr < nearest) {
                     nearest = distSqr;
-                    nearestMessage = message;
+                    nearestMessage = Component.translatable(
+                            "graveless.notice.in_range.body",
+                            (int) Math.sqrt(distSqr),
+                            Component.translatable("graveless.direction." + direction(playerPos, ghostPos)));
                 }
             }
         }
-        if (messages.isEmpty()) {
+        if (found == 0) {
             return;
         }
-        minecraft.gui.setOverlayMessage(nearestMessage, false);
-        for (Component message : messages) {
-            minecraft.getChatListener().handleSystemMessage(message.copy().withStyle(ChatFormatting.AQUA), false);
+        Notices.show(
+                NoticeKind.INFO,
+                Component.translatable(
+                        GravelessConfig.CLIENT.graveAppearance.get() == GraveAppearance.SPIRIT
+                                ? "graveless.notice.spirit_in_range"
+                                : "graveless.notice.grave_in_range"),
+                nearestMessage);
+        if (found > 1) {
+            Notices.show(
+                    NoticeKind.INFO,
+                    Component.translatable("graveless.notice.more_graves"),
+                    Component.translatable("graveless.notice.more_graves.body", found - 1));
         }
-        minecraft
-                .getChatListener()
-                .handleSystemMessage(
-                        Component.translatable("graveless.hud.sneak_hint").withStyle(ChatFormatting.DARK_AQUA), false);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F));
     }
 
-    private static Component directionPhrase(Vec3 from, Vec3 to) {
+    public static String direction(Vec3 from, Vec3 to) {
         double dx = to.x - from.x;
         double dy = to.y - from.y;
         double dz = to.z - from.z;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         if (horizontal < 4.0 && Math.abs(dy) > horizontal) {
-            return Component.translatable(dy > 0 ? "graveless.direction.above" : "graveless.direction.below");
+            return dy > 0 ? "above" : "below";
         }
         double angle = Math.toDegrees(Math.atan2(dx, dz));
         String[] octants = {"south", "southeast", "east", "northeast", "north", "northwest", "west", "southwest"};
         int index = Math.floorMod((int) Math.floor((angle + 22.5) / 45.0), 8);
-        return Component.translatable("graveless.direction." + octants[index]);
+        return octants[index];
     }
 
     public static void onDisconnect() {

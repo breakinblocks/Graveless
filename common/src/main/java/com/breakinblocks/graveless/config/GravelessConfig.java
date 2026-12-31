@@ -71,6 +71,7 @@ public class GravelessConfig {
         public final ModConfigSpec.BooleanValue showGraveAppearanceHint;
         public final ModConfigSpec.BooleanValue useShaders;
         public final ModConfigSpec.BooleanValue showBeam;
+        public final ModConfigSpec.BooleanValue showCompassDisplay;
         public final ModConfigSpec.BooleanValue debugLogging;
 
         ClientConfig(ModConfigSpec.Builder builder) {
@@ -85,6 +86,9 @@ public class GravelessConfig {
                     .define("use_shaders", true);
             showBeam = builder.comment("Render the vertical light beam above your grave.")
                     .define("show_beam", true);
+            showCompassDisplay = builder.comment(
+                            "Show the distance and direction to your grave while holding the Spirit Compass.")
+                    .define("show_compass_display", true);
             debugLogging = builder.comment("Log extra client-side diagnostic information.")
                     .define("debug_logging", false);
             builder.pop();

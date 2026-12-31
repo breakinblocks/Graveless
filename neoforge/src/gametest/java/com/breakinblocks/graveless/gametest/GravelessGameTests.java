@@ -28,6 +28,7 @@ public final class GravelessGameTests {
         ExtractTests.register(tests);
         CommandTests.register(tests);
         DeadPlayerTests.register(tests);
+        SettingsTests.register(tests);
         Graveless.LOGGER.info("Registered Graveless game tests");
     }
 }

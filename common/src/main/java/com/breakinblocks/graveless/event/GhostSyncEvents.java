@@ -5,6 +5,7 @@ import com.breakinblocks.graveless.data.DeathRecord;
 import com.breakinblocks.graveless.data.GraveProfile;
 import com.breakinblocks.graveless.data.GraveStore;
 import com.breakinblocks.graveless.net.GravelessNetworking;
+import com.breakinblocks.graveless.net.NoticeKind;
 import com.breakinblocks.graveless.platform.PayloadContext;
 import com.breakinblocks.graveless.platform.Services;
 import com.breakinblocks.graveless.restore.RestoreEngine;
@@ -14,7 +15,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -69,8 +69,11 @@ public class GhostSyncEvents {
             }
             BlockPos anchor = anchor(player.level(), record.pos().pos());
             if (GravelessConfig.SERVER.requireLineOfSight.get() && !hasLineOfSight(player, anchor)) {
-                player.sendSystemMessage(
-                        Component.translatable("graveless.claim.blocked").withStyle(ChatFormatting.GRAY));
+                GravelessNetworking.notify(
+                        player,
+                        NoticeKind.MUTED,
+                        Component.translatable("graveless.notice.blocked"),
+                        Component.translatable("graveless.notice.blocked.body"));
                 return;
             }
             completeClaim(player, found);
@@ -84,14 +87,19 @@ public class GhostSyncEvents {
         ServerLevel level = player.level();
         BlockPos anchor = anchor(level, found.record().pos().pos());
         if (result.recordRemoved()) {
-            player.sendSystemMessage(Component.translatable("graveless.restore.complete", result.restored())
-                    .withStyle(ChatFormatting.AQUA));
+            GravelessNetworking.notify(
+                    player,
+                    NoticeKind.SUCCESS,
+                    Component.translatable("graveless.notice.complete"),
+                    Component.translatable("graveless.notice.complete.body", result.restored()));
             broadcastRemoval(server, found.record().id());
             level.playSound(null, anchor, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
         } else {
-            player.sendSystemMessage(
-                    Component.translatable("graveless.restore.partial", result.restored(), result.remaining())
-                            .withStyle(ChatFormatting.YELLOW));
+            GravelessNetworking.notify(
+                    player,
+                    NoticeKind.WARNING,
+                    Component.translatable("graveless.notice.partial"),
+                    Component.translatable("graveless.notice.partial.body", result.restored(), result.remaining()));
             level.playSound(null, anchor, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 0.6F);
         }
         Vec3 center = Vec3.atCenterOf(anchor);
