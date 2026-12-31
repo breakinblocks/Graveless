@@ -5,15 +5,19 @@ import com.breakinblocks.graveless.data.BackupState;
 import com.breakinblocks.graveless.event.GhostSyncEvents;
 import com.breakinblocks.graveless.event.GraveMenuHandlers;
 import com.breakinblocks.graveless.platform.PayloadContext;
+import com.breakinblocks.graveless.event.ServerSettingHandlers;
 import com.breakinblocks.graveless.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -27,16 +31,20 @@ public class GravelessNetworking {
                 GraveAppearanceHintPayload.TYPE,
                 GraveAppearanceHintPayload.STREAM_CODEC,
                 ClientPayloadDispatch::dispatch);
-        Services.NETWORK.registerToClient(GhostAddPayload.TYPE, GhostAddPayload.STREAM_CODEC,
-                ClientPayloadDispatch::dispatch);
-        Services.NETWORK.registerToClient(GhostRemovePayload.TYPE, GhostRemovePayload.STREAM_CODEC,
-                ClientPayloadDispatch::dispatch);
-        Services.NETWORK.registerToClient(GraveListPayload.TYPE, GraveListPayload.STREAM_CODEC,
-                ClientPayloadDispatch::dispatch);
-        Services.NETWORK.registerToClient(GraveDetailPayload.TYPE, GraveDetailPayload.STREAM_CODEC,
-                ClientPayloadDispatch::dispatch);
-        Services.NETWORK.registerToClient(BackupListPayload.TYPE, BackupListPayload.STREAM_CODEC,
-                ClientPayloadDispatch::dispatch);
+        Services.NETWORK.registerToClient(
+                GhostAddPayload.TYPE, GhostAddPayload.STREAM_CODEC, ClientPayloadDispatch::dispatch);
+        Services.NETWORK.registerToClient(
+                GhostRemovePayload.TYPE, GhostRemovePayload.STREAM_CODEC, ClientPayloadDispatch::dispatch);
+        Services.NETWORK.registerToClient(
+                GraveListPayload.TYPE, GraveListPayload.STREAM_CODEC, ClientPayloadDispatch::dispatch);
+        Services.NETWORK.registerToClient(
+                GraveDetailPayload.TYPE, GraveDetailPayload.STREAM_CODEC, ClientPayloadDispatch::dispatch);
+        Services.NETWORK.registerToClient(
+                BackupListPayload.TYPE, BackupListPayload.STREAM_CODEC, ClientPayloadDispatch::dispatch);
+        Services.NETWORK.registerToClient(
+                NoticePayload.TYPE, NoticePayload.STREAM_CODEC, ClientPayloadDispatch::dispatch);
+        Services.NETWORK.registerToClient(
+                ServerSettingsPayload.TYPE, ServerSettingsPayload.STREAM_CODEC, ClientPayloadDispatch::dispatch);
 
         Services.NETWORK.registerToServer(ClaimRequestPayload.TYPE, ClaimRequestPayload.STREAM_CODEC,
                 GhostSyncEvents::handleClaimRequest);
@@ -54,8 +62,62 @@ public class GravelessNetworking {
                 GraveMenuHandlers::handleProfileAction);
         Services.NETWORK.registerToServer(BackupListRequestPayload.TYPE, BackupListRequestPayload.STREAM_CODEC,
                 GraveMenuHandlers::handleBackupListRequest);
-        Services.NETWORK.registerToServer(BackupRevivePayload.TYPE, BackupRevivePayload.STREAM_CODEC,
-                GraveMenuHandlers::handleBackupRevive);
+        Services.NETWORK.registerToServer(
+                BackupRevivePayload.TYPE, BackupRevivePayload.STREAM_CODEC, GraveMenuHandlers::handleBackupRevive);
+        Services.NETWORK.registerToServer(
+                ServerSettingPayload.TYPE, ServerSettingPayload.STREAM_CODEC, ServerSettingHandlers::handleChange);
+    }
+
+    public static void notify(ServerPlayer player, NoticeKind kind, Component title, Component body) {
+        Services.NETWORK.sendToPlayer(player, new NoticePayload(kind, title, body));
+    }
+
+    public record NoticePayload(NoticeKind kind, Component title, Component body) implements CustomPacketPayload {
+        public static final Type<NoticePayload> TYPE = new Type<>(Graveless.id("notice"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, NoticePayload> STREAM_CODEC = StreamCodec.composite(
+                NoticeKind.STREAM_CODEC,
+                NoticePayload::kind,
+                ComponentSerialization.STREAM_CODEC,
+                NoticePayload::title,
+                ComponentSerialization.STREAM_CODEC,
+                NoticePayload::body,
+                NoticePayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record ServerSettingsPayload(List<Integer> values) implements CustomPacketPayload {
+        public static final Type<ServerSettingsPayload> TYPE = new Type<>(Graveless.id("server_settings"));
+
+        public static final StreamCodec<FriendlyByteBuf, ServerSettingsPayload> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()),
+                ServerSettingsPayload::values,
+                ServerSettingsPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record ServerSettingPayload(int setting, int value) implements CustomPacketPayload {
+        public static final Type<ServerSettingPayload> TYPE = new Type<>(Graveless.id("server_setting"));
+
+        public static final StreamCodec<FriendlyByteBuf, ServerSettingPayload> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT,
+                ServerSettingPayload::setting,
+                ByteBufCodecs.VAR_INT,
+                ServerSettingPayload::value,
+                ServerSettingPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     public record GraveAppearanceHintPayload() implements CustomPacketPayload {

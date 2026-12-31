@@ -8,11 +8,11 @@ import com.breakinblocks.graveless.data.DeathRecord;
 import com.breakinblocks.graveless.data.GraveProfile;
 import com.breakinblocks.graveless.data.GraveStore;
 import com.breakinblocks.graveless.net.GravelessNetworking;
+import com.breakinblocks.graveless.net.NoticeKind;
 import com.breakinblocks.graveless.restore.RestoreEngine;
 import com.breakinblocks.graveless.util.GraveBackups;
 import com.breakinblocks.graveless.util.SpiritCompassManager;
 import com.breakinblocks.graveless.util.XpMath;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -163,9 +163,12 @@ public class GraveMenuHandlers {
             switch (payload.action()) {
                 case GravelessNetworking.ProfileActionPayload.ACTION_TOGGLE_ENABLED -> {
                     profile.setEnabled(!profile.isEnabled());
-                    player.sendSystemMessage(Component.translatable(
-                            profile.isEnabled() ? "graveless.command.enabled" : "graveless.command.disabled")
-                            .withStyle(ChatFormatting.AQUA));
+                    String state = profile.isEnabled() ? "enabled" : "disabled";
+                    GravelessNetworking.notify(
+                            player,
+                            profile.isEnabled() ? NoticeKind.SUCCESS : NoticeKind.MUTED,
+                            Component.translatable("graveless.notice." + state),
+                            Component.translatable("graveless.notice." + state + ".body"));
                 }
                 case GravelessNetworking.ProfileActionPayload.ACTION_ALLOW ->
                         payload.target().ifPresent(target -> {
@@ -207,9 +210,14 @@ public class GraveMenuHandlers {
             }
             DeathRecord revived = reviveBackup(server, payload.ownerId(), match);
             if (revived != null) {
-                admin.sendSystemMessage(Component.translatable("graveless.command.restorebackup.done",
-                        payload.fileName(), revived.itemCount(),
-                        GhostSyncEvents.ownerName(server, payload.ownerId())).withStyle(ChatFormatting.AQUA));
+                GravelessNetworking.notify(
+                        admin,
+                        NoticeKind.SUCCESS,
+                        Component.translatable("graveless.notice.revived"),
+                        Component.translatable(
+                                "graveless.notice.revived.body",
+                                revived.itemCount(),
+                                GhostSyncEvents.ownerName(server, payload.ownerId())));
             }
             sendBackupList(admin, payload.ownerId());
             openFor(admin, payload.ownerId());
@@ -367,7 +375,7 @@ public class GraveMenuHandlers {
         });
     }
 
-    private static boolean isAdmin(ServerPlayer player) {
+    static boolean isAdmin(ServerPlayer player) {
         return player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 
@@ -382,8 +390,11 @@ public class GraveMenuHandlers {
         store.setDirty();
         GhostSyncEvents.broadcastRemoval(server, record.id());
         refreshOwner(server, ownerId, actor);
-        actor.sendSystemMessage(Component.translatable("graveless.menu.deleted",
-                record.itemCount()).withStyle(ChatFormatting.GRAY));
+        GravelessNetworking.notify(
+                actor,
+                NoticeKind.MUTED,
+                Component.translatable("graveless.notice.deleted"),
+                Component.translatable("graveless.notice.deleted.body", record.itemCount()));
         openFor(actor, ownerId);
     }
 
@@ -401,8 +412,11 @@ public class GraveMenuHandlers {
             refreshOwner(server, ownerId, actor);
         }
         store.setDirty();
-        actor.sendSystemMessage(Component.translatable("graveless.menu.xp_claimed", xp)
-                .withStyle(ChatFormatting.AQUA));
+        GravelessNetworking.notify(
+                actor,
+                NoticeKind.SUCCESS,
+                Component.translatable("graveless.notice.xp"),
+                Component.translatable("graveless.notice.xp.body", xp));
         openFor(actor, ownerId, Optional.of(record.id()));
     }
 
@@ -410,8 +424,11 @@ public class GraveMenuHandlers {
                                        UUID ownerId, DeathRecord record, ServerPlayer actor) {
         ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
         if (owner == null) {
-            actor.sendSystemMessage(Component.translatable("graveless.menu.owner_offline")
-                    .withStyle(ChatFormatting.RED));
+            GravelessNetworking.notify(
+                    actor,
+                    NoticeKind.ERROR,
+                    Component.translatable("graveless.notice.not_restored"),
+                    Component.translatable("graveless.menu.owner_offline"));
             return;
         }
         RestoreEngine.Result result = RestoreEngine.claim(owner, profile, record, store);
@@ -419,11 +436,21 @@ public class GraveMenuHandlers {
             GhostSyncEvents.broadcastRemoval(server, record.id());
         }
         SpiritCompassManager.refresh(owner);
-        actor.sendSystemMessage(Component.translatable("graveless.command.restore.done",
-                result.restored(), owner.getName().getString(), result.remaining()).withStyle(ChatFormatting.AQUA));
+        GravelessNetworking.notify(
+                actor,
+                result.remaining() == 0 ? NoticeKind.SUCCESS : NoticeKind.WARNING,
+                Component.translatable("graveless.notice.restored"),
+                Component.translatable(
+                        "graveless.command.restore.done",
+                        result.restored(),
+                        owner.getName().getString(),
+                        result.remaining()));
         if (owner != actor) {
-            owner.sendSystemMessage(Component.translatable("graveless.restore.received",
-                    result.restored()).withStyle(ChatFormatting.AQUA));
+            GravelessNetworking.notify(
+                    owner,
+                    NoticeKind.SUCCESS,
+                    Component.translatable("graveless.notice.received"),
+                    Component.translatable("graveless.restore.received", result.restored()));
         }
         openFor(actor, ownerId);
     }

@@ -1,10 +1,13 @@
 package com.breakinblocks.graveless.client;
 
+import com.breakinblocks.graveless.Graveless;
+import com.breakinblocks.graveless.client.gui.CompassHud;
 import com.breakinblocks.graveless.client.gui.GraveDioramaRenderState;
 import com.breakinblocks.graveless.client.gui.GraveDioramaRenderer;
 import com.breakinblocks.graveless.client.render.GhostRenderTypes;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
@@ -13,6 +16,10 @@ public class GravelessClient {
     public static void init(IEventBus eventBus) {
         eventBus.addListener(GravelessClient::registerPipelines);
         eventBus.addListener(GravelessClient::registerPipRenderers);
+        eventBus.addListener(
+                RegisterGuiLayersEvent.class,
+                event -> event.registerAboveAll(
+                        Graveless.id("compass_display"), (graphics, delta) -> CompassHud.render(graphics)));
         ClientGhostHandlers.bindAll();
     }
 
@@ -23,6 +30,14 @@ public class GravelessClient {
     }
 
     private static void registerPipRenderers(RegisterPictureInPictureRenderersEvent event) {
-        event.register(GraveDioramaRenderState.class, GraveDioramaRenderer::new);
+        event.register(
+                GraveDioramaRenderState.Framed.class,
+                () -> new GraveDioramaRenderer<>(GraveDioramaRenderState.Framed.class));
+        event.register(
+                GraveDioramaRenderState.Blurred.class,
+                () -> new GraveDioramaRenderer<>(GraveDioramaRenderState.Blurred.class));
+        event.register(
+                GraveDioramaRenderState.Previews.class,
+                () -> new GraveDioramaRenderer<>(GraveDioramaRenderState.Previews.class));
     }
 }

@@ -53,7 +53,9 @@ public final class TestPlayer implements GameTestListener {
             GravelessNetworking.GhostRemovePayload.TYPE.id(),
             GravelessNetworking.GraveListPayload.TYPE.id(),
             GravelessNetworking.GraveDetailPayload.TYPE.id(),
-            GravelessNetworking.BackupListPayload.TYPE.id());
+            GravelessNetworking.BackupListPayload.TYPE.id(),
+            GravelessNetworking.NoticePayload.TYPE.id(),
+            GravelessNetworking.ServerSettingsPayload.TYPE.id());
 
     private final MinecraftServer server;
     private final EmbeddedChannel channel;
