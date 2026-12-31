@@ -1,6 +1,8 @@
 package com.breakinblocks.graveless.client;
 
 import com.breakinblocks.graveless.client.gui.GraveBrowserScreen;
+import com.breakinblocks.graveless.client.gui.Notices;
+import com.breakinblocks.graveless.config.ServerSetting;
 import com.breakinblocks.graveless.net.ClientPayloadDispatch;
 import com.breakinblocks.graveless.net.GravelessNetworking;
 import com.breakinblocks.graveless.platform.PayloadContext;
@@ -18,6 +20,12 @@ public final class ClientGhostHandlers {
         ClientPayloadDispatch.bind(GravelessNetworking.GraveListPayload.TYPE, ClientGhostHandlers::handleGraveList);
         ClientPayloadDispatch.bind(GravelessNetworking.GraveDetailPayload.TYPE, ClientGhostHandlers::handleGraveDetail);
         ClientPayloadDispatch.bind(GravelessNetworking.BackupListPayload.TYPE, ClientGhostHandlers::handleBackupList);
+        ClientPayloadDispatch.bind(
+                GravelessNetworking.NoticePayload.TYPE,
+                (payload, context) ->
+                        context.enqueueWork(() -> Notices.show(payload.kind(), payload.title(), payload.body())));
+        ClientPayloadDispatch.bind(
+                GravelessNetworking.ServerSettingsPayload.TYPE, ClientGhostHandlers::handleServerSettings);
     }
 
     public static void handleAdd(GravelessNetworking.GhostAddPayload payload, PayloadContext context) {
@@ -44,6 +52,18 @@ public final class ClientGhostHandlers {
         context.enqueueWork(() -> {
             if (Minecraft.getInstance().gui.screen() instanceof GraveBrowserScreen screen) {
                 screen.receiveDetail(payload);
+            }
+        });
+    }
+
+    public static void handleServerSettings(GravelessNetworking.ServerSettingsPayload payload, PayloadContext context) {
+        context.enqueueWork(() -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (!minecraft.isLocalServer()) {
+                ServerSetting.apply(payload.values());
+            }
+            if (minecraft.gui.screen() instanceof GraveBrowserScreen screen) {
+                screen.receiveSettings();
             }
         });
     }
