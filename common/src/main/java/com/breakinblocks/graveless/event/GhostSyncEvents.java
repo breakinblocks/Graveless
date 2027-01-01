@@ -22,6 +22,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import com.breakinblocks.graveless.platform.Services;
 import com.breakinblocks.graveless.platform.PayloadContext;
+import com.breakinblocks.graveless.util.OwnerText;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -92,7 +93,11 @@ public class GhostSyncEvents {
             GravelessNetworking.notify(
                     player,
                     NoticeKind.SUCCESS,
-                    Component.translatable("graveless.notice.complete"),
+                    OwnerText.title(
+                            "graveless.notice.complete",
+                            found.ownerId(),
+                            ownerName(server, found.ownerId()),
+                            player.getUUID()),
                     Component.translatable("graveless.notice.complete.body", result.restored()));
             broadcastRemoval(server, found.record().id());
             level.playSound(null, anchor, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
