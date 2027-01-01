@@ -7,6 +7,7 @@
 - Holding the Spirit Compass shows the distance and direction to your grave.
 - Most Graveless chat messages are now notices. Your death coordinates still appear in chat.
 - Escape closes the open panel before the grave browser.
+- Messages about another player's grave now use that player's name.
 - Fixed far blocks covering near ones, and grave stones not showing, in the grave browser scene.
 
 ## 1.5.0 for Minecraft 26.3
