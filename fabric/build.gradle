@@ -13,6 +13,7 @@ dependencies {
     modCompileOnly ("io.wispforest:accessories-fabric:${accessories_version}") { transitive = false }
     modLocalRuntime "io.wispforest:accessories-fabric:${accessories_version}"
     modLocalRuntime "io.wispforest:owo-lib:0.12.15.4+1.21"
+    modCompileOnly "curse.maven:armor-cosmetic-1600093:${armor_cosmetic_fabric_file}"
     modCompileOnly("dev.emi:trinkets:${trinkets_version}") { transitive = false }
     modCompileOnly("org.ladysnake.cardinal-components-api:cardinal-components-base:${cca_version}") { transitive = false }
     modLocalRuntime("dev.emi:trinkets:${trinkets_version}") { transitive = false }
@@ -94,6 +95,7 @@ publishMods {
             requires('fabric-api', 'forge-config-api-port')
             optional { slug = 'accessories' }
             optional { slug = 'trinkets' }
+            optional { slug = 'armor-cosmetic' }
         }
     }
 

@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased for Minecraft 1.21.1
+## 1.6.0 for Minecraft 1.21.1
 
 - Redesigned the grave browser.
 - Added in-game settings, including server settings for operators, and an appearance picker.
 - Holding the Spirit Compass shows the distance and direction to your grave.
 - Most Graveless chat messages are now notices. Your death coordinates still appear in chat.
 - Escape closes the open panel before the grave browser.
+- Added Armor Cosmetic support. Cosmetic armor goes into the grave and returns to its cosmetic slots.
 
 ## 1.4.0 for Minecraft 1.21.1
 

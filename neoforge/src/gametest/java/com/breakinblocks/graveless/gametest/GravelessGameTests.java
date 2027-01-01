@@ -36,6 +36,7 @@ public final class GravelessGameTests {
         AccessoriesTests.register(tests);
         RecoveryTests.register(tests);
         CuriosTests.register(tests);
+        ArmorCosmeticTests.register(tests);
         DeadPlayerTests.register(tests);
         SettingsTests.register(tests);
         return tests.functions();
