@@ -77,7 +77,11 @@ public final class SettingsTests {
         TestPlayer other = TestPlayer.join(helper);
         admin.op();
         int before = SETTING.get();
-        Path file = ModConfigs.getFileMap().get("graveless-server.toml").getFullPath();
+        Path file = ModConfigs.getFileMap().values().stream()
+                .filter(config -> config.getSpec() == GravelessConfig.SERVER_SPEC)
+                .findFirst()
+                .orElseThrow()
+                .getFullPath();
         FileWatcher.defaultInstance().removeWatch(file);
         TestCleanup.attach(helper).onFinish(() -> {
             SETTING.set(before);

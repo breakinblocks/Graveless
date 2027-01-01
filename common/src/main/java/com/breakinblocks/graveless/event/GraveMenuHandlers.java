@@ -146,6 +146,9 @@ public class GraveMenuHandlers {
     }
 
     private static boolean canTakeFrom(ServerPlayer actor, UUID ownerId, GraveProfile profile, DeathRecord record) {
+        if (!RestoreEngine.canReceive(actor)) {
+            return false;
+        }
         if (isAdmin(actor)) {
             return true;
         }
@@ -429,6 +432,15 @@ public class GraveMenuHandlers {
                     NoticeKind.ERROR,
                     Component.translatable("graveless.notice.not_restored"),
                     Component.translatable("graveless.menu.owner_offline"));
+            return;
+        }
+        if (!RestoreEngine.canReceive(owner)) {
+            GravelessNetworking.notify(
+                    actor,
+                    NoticeKind.ERROR,
+                    Component.translatable("graveless.notice.not_restored"),
+                    Component.translatable(
+                            "graveless.restore.target_dead", owner.getName().getString()));
             return;
         }
         RestoreEngine.Result result = RestoreEngine.claim(owner, profile, record, store);

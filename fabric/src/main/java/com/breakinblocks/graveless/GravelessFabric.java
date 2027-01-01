@@ -4,6 +4,7 @@ import com.breakinblocks.graveless.commands.GravelessCommands;
 import com.breakinblocks.graveless.event.DeathCaptureEvents;
 import com.breakinblocks.graveless.event.GhostSyncEvents;
 import com.breakinblocks.graveless.event.SpiritWardEvents;
+import com.breakinblocks.graveless.integration.armorcosmetic.ArmorCosmeticIntegration;
 import com.breakinblocks.graveless.integration.trinkets.TrinketsIntegration;
 import com.breakinblocks.graveless.registry.ModItems;
 import net.fabricmc.api.ModInitializer;
@@ -23,6 +24,10 @@ public class GravelessFabric implements ModInitializer {
     public void onInitialize() {
         Graveless.init();
 
+        if (Graveless.isModLoaded("armor_cosmetic")) {
+            ArmorCosmeticIntegration.init();
+        }
+
         if (Graveless.isModLoaded(TrinketsIntegration.MOD_ID)) {
             TrinketsIntegration.init();
         }
@@ -35,6 +40,7 @@ public class GravelessFabric implements ModInitializer {
                 GravelessCommands.register(dispatcher));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            DeathCaptureEvents.onServerTickEnd();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 GhostSyncEvents.onPlayerTick(player);
                 SpiritWardEvents.onPlayerTick(player);

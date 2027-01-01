@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased for Minecraft 26.2
+## 1.6.0 for Minecraft 26.2
 
 - Redesigned the grave browser.
 - Added in-game settings, including server settings for operators, and an appearance picker.
@@ -8,6 +8,12 @@
 - Most Graveless chat messages are now notices. Your death coordinates still appear in chat.
 - Escape closes the open panel before the grave browser.
 - Fixed far blocks covering near ones, and grave stones not showing, in the grave browser scene.
+- Added Armor Cosmetic support. Cosmetic armor goes into the grave and returns to its cosmetic slots.
+- Fixed a grave's items and xp being lost when it was claimed just as the player died.
+- Admin restores and `/graveless restore` now refuse while the target player is dead.
+- Fixed soulbound items going into the grave instead of staying with the player on NeoForge.
+- Fixed items being duplicated when a player was killed with a magnetic weapon.
+- Deaths whose drops never arrive are now saved to a grave at the end of the same tick instead of on respawn.
 
 ## 1.4.0 for Minecraft 26.2
 

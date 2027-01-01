@@ -61,6 +61,8 @@ dependencies {
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     gametestImplementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    compileOnly "curse.maven:armor-cosmetic-1600093:${armor_cosmetic_neoforge_file}"
+    gametestCompileOnly "curse.maven:armor-cosmetic-1600093:${armor_cosmetic_neoforge_file}"
     compileOnly("eu.pb4:trinkets:${trinkets_updated_version}") { transitive = false }
     gametestImplementation("eu.pb4:trinkets:${trinkets_updated_version}") { transitive = false }
 }
@@ -91,6 +93,7 @@ publishMods {
             clientRequired = true
             serverRequired = true
             optional { slug = 'curios' }
+            optional { slug = 'armor-cosmetic' }
             optional { slug = 'trinkets-updated' }
         }
     }

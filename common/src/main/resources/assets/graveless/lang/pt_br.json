@@ -51,6 +51,7 @@
   "graveless.direction.above": "acima de você",
   "graveless.direction.below": "abaixo de você",
   "graveless.restore.received": "%s itens foram devolvidos a você.",
+  "graveless.restore.target_dead": "%s morreu. Restaure a sepultura após seu renascimento.",
   "graveless.command.allowed": "%s pode ver e recuperar suas sepulturas.",
   "graveless.command.denied": "%s não pode mais acessar suas sepulturas.",
   "graveless.command.cleared": "%s jogadores removidos da lista de acesso às suas sepulturas.",

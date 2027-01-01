@@ -51,6 +51,7 @@
   "graveless.direction.above": "above you",
   "graveless.direction.below": "below you",
   "graveless.restore.received": "%s items were returned to you.",
+  "graveless.restore.target_dead": "%s is dead. Restore the grave after they respawn.",
   "graveless.command.allowed": "%s may now see and recover your graves.",
   "graveless.command.denied": "%s may no longer access your graves.",
   "graveless.command.cleared": "Removed %s players from your grave access list.",
