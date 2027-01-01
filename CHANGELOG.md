@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased for Minecraft 26.4.1
+## 1.6.0 for Minecraft 26.4.1
 
 - Redesigned the grave browser.
 - Added in-game settings, including server settings for operators, and an appearance picker.
