@@ -6,6 +6,7 @@ import com.breakinblocks.graveless.client.render.GhostSkins;
 import com.breakinblocks.graveless.config.GraveAppearance;
 import com.breakinblocks.graveless.config.GravelessConfig;
 import com.breakinblocks.graveless.net.NoticeKind;
+import com.breakinblocks.graveless.util.OwnerText;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -108,6 +109,7 @@ public class GhostEffects {
         int found = 0;
         double nearest = Double.MAX_VALUE;
         Component nearestMessage = null;
+        GhostClientManager.ClientGhost nearestGhost = null;
         for (GhostClientManager.ClientGhost ghost : GhostClientManager.all()) {
             Vec3 ghostPos = Vec3.atCenterOf(ghost.pos());
             double distSqr = playerPos.distanceToSqr(ghostPos);
@@ -115,6 +117,7 @@ public class GhostEffects {
                 found++;
                 if (distSqr < nearest) {
                     nearest = distSqr;
+                    nearestGhost = ghost;
                     nearestMessage = Component.translatable(
                             "graveless.notice.in_range.body",
                             (int) Math.sqrt(distSqr),
@@ -127,10 +130,13 @@ public class GhostEffects {
         }
         Notices.show(
                 NoticeKind.INFO,
-                Component.translatable(
+                OwnerText.title(
                         GravelessConfig.CLIENT.graveAppearance.get() == GraveAppearance.SPIRIT
                                 ? "graveless.notice.spirit_in_range"
-                                : "graveless.notice.grave_in_range"),
+                                : "graveless.notice.grave_in_range",
+                        nearestGhost.ownerId(),
+                        nearestGhost.ownerName(),
+                        minecraft.player.getUUID()),
                 nearestMessage);
         if (found > 1) {
             Notices.show(
